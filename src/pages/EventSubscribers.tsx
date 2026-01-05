@@ -79,11 +79,26 @@ export default function EventSubscribers() {
     setLoading(false);
   };
 
+  // Sanitize CSV fields to prevent CSV injection attacks
+  // Fields starting with =, +, -, @ could execute formulas in Excel
+  const sanitizeCSVField = (field: string | null | undefined): string => {
+    if (!field) return '';
+    // If field starts with dangerous characters, prefix with single quote
+    if (/^[=+\-@\t\r]/.test(field)) {
+      return `'${field.replace(/'/g, "''")}`;
+    }
+    // Escape quotes and wrap fields containing commas, quotes, or newlines
+    if (field.includes(',') || field.includes('"') || field.includes('\n')) {
+      return `"${field.replace(/"/g, '""')}"`;
+    }
+    return field;
+  };
+
   const exportToCSV = () => {
     const headers = ['Nome', 'Email', 'Data de Inscrição', 'Status Pagamento'];
     const rows = registrations.map((reg) => [
-      reg.profiles.full_name,
-      reg.profiles.email,
+      sanitizeCSVField(reg.profiles.full_name),
+      sanitizeCSVField(reg.profiles.email),
       format(new Date(reg.registered_at), 'dd/MM/yyyy HH:mm'),
       reg.payment_status,
     ]);
@@ -97,7 +112,7 @@ export default function EventSubscribers() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `inscritos-${event?.title || 'evento'}.csv`;
+    link.download = `inscritos-${sanitizeCSVField(event?.title) || 'evento'}.csv`;
     link.click();
   };
 
