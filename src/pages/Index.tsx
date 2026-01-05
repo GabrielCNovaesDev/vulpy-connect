@@ -53,7 +53,7 @@ export default function Index() {
           <p className="text-xl text-white/80 mb-8 max-w-2xl mx-auto">Participe de eventos, aulas e workshops. Receba certificados validados para seu currículo.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90 h-12 px-8 font-semibold"><Link to="/eventos">Descobrir Eventos <ArrowRight className="h-5 w-5 ml-2" /></Link></Button>
-            {!user && <Button asChild size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10 h-12 px-8"><Link to="/auth?tab=signup">Criar Conta Grátis</Link></Button>}
+            {!user && <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90 h-12 px-8 font-semibold"><Link to="/auth?tab=signup">Criar Conta Grátis</Link></Button>}
           </div>
         </div>
       </section>
