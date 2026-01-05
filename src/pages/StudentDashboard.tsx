@@ -7,9 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
+import { EventRating } from '@/components/events/EventRating';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Award, Clock, ArrowRight, ExternalLink } from 'lucide-react';
+import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star } from 'lucide-react';
 
 interface Registration {
   id: string;
@@ -43,11 +44,19 @@ interface Certificate {
   };
 }
 
+interface EventRatingData {
+  event_id: string;
+  rating: number;
+  comment: string | null;
+}
+
 export default function StudentDashboard() {
   const { user, profile } = useAuth();
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [ratings, setRatings] = useState<Record<string, EventRatingData>>({});
   const [loading, setLoading] = useState(true);
+  const [ratingEventId, setRatingEventId] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -100,6 +109,20 @@ export default function StudentDashboard() {
 
     if (certData) {
       setCertificates(certData as Certificate[]);
+    }
+
+    // Fetch user ratings
+    const { data: ratingsData } = await supabase
+      .from('event_ratings')
+      .select('event_id, rating, comment')
+      .eq('user_id', user!.id);
+
+    if (ratingsData) {
+      const ratingsMap: Record<string, EventRatingData> = {};
+      ratingsData.forEach((r) => {
+        ratingsMap[r.event_id] = r;
+      });
+      setRatings(ratingsMap);
     }
 
     setLoading(false);
@@ -261,16 +284,59 @@ export default function StudentDashboard() {
             <div className="grid gap-4">
               {pastEvents.map((reg) => (
                 <Card key={reg.id} className="border-border/50">
-                  <CardContent className="p-4 flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold">{reg.events.title}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {reg.events.study_groups.name} • {format(new Date(reg.events.event_date), 'dd/MM/yyyy', { locale: ptBR })}
-                      </p>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <div>
+                        <h3 className="font-semibold">{reg.events.title}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {reg.events.study_groups.name} • {format(new Date(reg.events.event_date), 'dd/MM/yyyy', { locale: ptBR })}
+                        </p>
+                      </div>
+                      <Badge variant={reg.events.status === 'completed' ? 'default' : 'secondary'}>
+                        {reg.events.status === 'completed' ? 'Concluído' : 'Encerrado'}
+                      </Badge>
                     </div>
-                    <Badge variant={reg.events.status === 'completed' ? 'default' : 'secondary'}>
-                      {reg.events.status === 'completed' ? 'Concluído' : 'Encerrado'}
-                    </Badge>
+                    
+                    {reg.events.status === 'completed' && (
+                      <div className="border-t pt-3">
+                        {ratings[reg.events.id] ? (
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <div className="flex">
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                  <Star
+                                    key={star}
+                                    className={`h-4 w-4 ${
+                                      ratings[reg.events.id].rating >= star
+                                        ? 'fill-amber-400 text-amber-400'
+                                        : 'text-muted-foreground'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <span className="text-sm text-muted-foreground">Sua avaliação</span>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setRatingEventId(reg.events.id)}
+                            >
+                              Editar
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setRatingEventId(reg.events.id)}
+                            className="w-full"
+                          >
+                            <Star className="h-4 w-4 mr-2" />
+                            Avaliar evento
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -323,6 +389,38 @@ export default function StudentDashboard() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Rating Modal */}
+      {ratingEventId && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Star className="h-5 w-5 text-amber-400" />
+                Avaliar Evento
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EventRating
+                eventId={ratingEventId}
+                userId={user!.id}
+                existingRating={ratings[ratingEventId]}
+                onRated={() => {
+                  setRatingEventId(null);
+                  fetchData();
+                }}
+              />
+              <Button
+                variant="ghost"
+                className="w-full mt-4"
+                onClick={() => setRatingEventId(null)}
+              >
+                Cancelar
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
