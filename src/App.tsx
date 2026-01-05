@@ -35,7 +35,8 @@ const App = () => (
               <Route path="/dashboard" element={<StudentDashboard />} />
               <Route path="/dashboard/certificados" element={<StudentDashboard />} />
               <Route path="/grupo/dashboard" element={<GroupDashboard />} />
-              <Route path="/grupo/criar-evento" element={<CreateEvent />} />
+            <Route path="/grupo/criar-evento" element={<CreateEvent />} />
+            <Route path="/grupo/editar-evento/:eventId" element={<CreateEvent />} />
               <Route path="/grupo/evento/:eventId/inscritos" element={<EventSubscribers />} />
               <Route path="/certificado/:id" element={<Certificate />} />
               <Route path="/grupo/:groupId" element={<GroupProfile />} />
