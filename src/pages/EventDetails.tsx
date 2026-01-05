@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { supabase } from '@/integrations/supabase/client';
@@ -250,19 +250,22 @@ export default function EventDetails() {
 
             <section>
               <h2 className="text-xl font-semibold mb-4">Organizado por</h2>
-              <Card className="border-border/50">
-                <CardContent className="p-4 flex items-center gap-4">
-                  <div className="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center">
-                    <Users className="h-7 w-7 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">{event.study_groups.name}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {event.study_groups.description || 'Grupo de estudos universitário'}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
+              <Link to={`/grupo/${event.study_groups.id}`}>
+                <Card className="border-border/50 hover:shadow-lg transition-shadow cursor-pointer">
+                  <CardContent className="p-4 flex items-center gap-4">
+                    <div className="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center">
+                      <Users className="h-7 w-7 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-semibold">{event.study_groups.name}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {event.study_groups.description || 'Grupo de estudos universitário'}
+                      </p>
+                    </div>
+                    <ArrowLeft className="h-5 w-5 text-muted-foreground rotate-180" />
+                  </CardContent>
+                </Card>
+              </Link>
             </section>
           </div>
 
