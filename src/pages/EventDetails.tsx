@@ -1,0 +1,411 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  Video,
+  Users,
+  DollarSign,
+  ArrowLeft,
+  CheckCircle2,
+  CreditCard,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface Event {
+  id: string;
+  title: string;
+  description: string | null;
+  cover_image_url: string | null;
+  area: string;
+  tags: string[];
+  modality: string;
+  event_date: string;
+  location: string | null;
+  transmission_link: string | null;
+  workload_hours: number;
+  price: number;
+  max_participants: number | null;
+  status: string;
+  study_groups: {
+    id: string;
+    name: string;
+    logo_url: string | null;
+    description: string | null;
+  };
+}
+
+export default function EventDetails() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user, profile } = useAuth();
+  const { toast } = useToast();
+  const [event, setEvent] = useState<Event | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [isRegistered, setIsRegistered] = useState(false);
+  const [registrationCount, setRegistrationCount] = useState(0);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [processing, setProcessing] = useState(false);
+
+  useEffect(() => {
+    if (id) {
+      fetchEvent();
+      checkRegistration();
+    }
+  }, [id, user]);
+
+  const fetchEvent = async () => {
+    const { data, error } = await supabase
+      .from('events')
+      .select(`
+        *,
+        study_groups (
+          id,
+          name,
+          logo_url,
+          description
+        )
+      `)
+      .eq('id', id)
+      .single();
+
+    if (!error && data) {
+      setEvent(data as Event);
+      
+      // Get registration count
+      const { count } = await supabase
+        .from('event_registrations')
+        .select('*', { count: 'exact', head: true })
+        .eq('event_id', id);
+      
+      setRegistrationCount(count || 0);
+    }
+    setLoading(false);
+  };
+
+  const checkRegistration = async () => {
+    if (!user || !id) return;
+
+    const { data } = await supabase
+      .from('event_registrations')
+      .select('id')
+      .eq('event_id', id)
+      .eq('user_id', user.id)
+      .single();
+
+    setIsRegistered(!!data);
+  };
+
+  const handleRegister = async () => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+
+    if (!event) return;
+
+    const isFree = Number(event.price) === 0;
+
+    if (!isFree) {
+      setShowPaymentModal(true);
+      return;
+    }
+
+    await processRegistration();
+  };
+
+  const processRegistration = async () => {
+    if (!user || !event) return;
+
+    setProcessing(true);
+
+    const { error } = await supabase
+      .from('event_registrations')
+      .insert({
+        event_id: event.id,
+        user_id: user.id,
+        payment_status: Number(event.price) === 0 ? 'free' : 'paid',
+      });
+
+    setProcessing(false);
+    setShowPaymentModal(false);
+
+    if (error) {
+      toast({
+        title: 'Erro na inscrição',
+        description: 'Não foi possível realizar sua inscrição. Tente novamente.',
+        variant: 'destructive',
+      });
+    } else {
+      setIsRegistered(true);
+      setRegistrationCount((prev) => prev + 1);
+      toast({
+        title: 'Inscrição confirmada!',
+        description: 'Você está inscrito neste evento.',
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Skeleton className="h-64 w-full rounded-xl mb-6" />
+        <Skeleton className="h-8 w-1/2 mb-4" />
+        <Skeleton className="h-4 w-3/4 mb-2" />
+        <Skeleton className="h-4 w-2/3" />
+      </div>
+    );
+  }
+
+  if (!event) {
+    return (
+      <div className="container mx-auto px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold mb-4">Evento não encontrado</h1>
+        <Button onClick={() => navigate('/eventos')}>Ver todos os eventos</Button>
+      </div>
+    );
+  }
+
+  const isFree = Number(event.price) === 0;
+  const eventDate = new Date(event.event_date);
+  const isPast = eventDate < new Date();
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Hero */}
+      <div className="relative h-64 md:h-80">
+        <img
+          src={event.cover_image_url || 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=1200&h=400&fit=crop'}
+          alt={event.title}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+        
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute top-4 left-4 bg-white/20 backdrop-blur-sm hover:bg-white/30 text-white"
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+
+        <div className="absolute bottom-6 left-0 right-0 container mx-auto px-4">
+          <div className="flex gap-2 mb-3">
+            <Badge className="bg-primary text-primary-foreground">{event.area}</Badge>
+            <Badge
+              className={cn(
+                event.modality === 'online'
+                  ? 'bg-blue-500/90 text-white'
+                  : 'bg-orange-500/90 text-white'
+              )}
+            >
+              {event.modality === 'online' ? 'Online' : event.modality === 'presencial' ? 'Presencial' : 'Híbrido'}
+            </Badge>
+            {event.status === 'completed' && (
+              <Badge className="bg-muted text-muted-foreground">Encerrado</Badge>
+            )}
+          </div>
+          <h1 className="text-2xl md:text-4xl font-display font-bold text-white">{event.title}</h1>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-8">
+            <section>
+              <h2 className="text-xl font-semibold mb-4">Sobre o evento</h2>
+              <p className="text-muted-foreground leading-relaxed">
+                {event.description || 'Descrição não disponível.'}
+              </p>
+              {event.tags && event.tags.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-4">
+                  {event.tags.map((tag) => (
+                    <Badge key={tag} variant="outline">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section>
+              <h2 className="text-xl font-semibold mb-4">Organizado por</h2>
+              <Card className="border-border/50">
+                <CardContent className="p-4 flex items-center gap-4">
+                  <div className="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center">
+                    <Users className="h-7 w-7 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">{event.study_groups.name}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {event.study_groups.description || 'Grupo de estudos universitário'}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </section>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            <Card className="border-border/50 sticky top-24">
+              <CardContent className="p-6 space-y-6">
+                <div className="text-center pb-4 border-b border-border">
+                  <span className={cn(
+                    'text-3xl font-bold',
+                    isFree ? 'text-success' : 'text-foreground'
+                  )}>
+                    {isFree ? 'Gratuito' : `R$ ${Number(event.price).toFixed(2)}`}
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <Calendar className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{format(eventDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}</p>
+                      <p className="text-sm text-muted-foreground">{format(eventDate, 'HH:mm', { locale: ptBR })}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <Clock className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{event.workload_hours} horas</p>
+                      <p className="text-sm text-muted-foreground">Carga horária</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                      {event.modality === 'online' ? (
+                        <Video className="h-5 w-5 text-primary" />
+                      ) : (
+                        <MapPin className="h-5 w-5 text-primary" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-medium">
+                        {event.modality === 'online' ? 'Online' : event.location || 'A definir'}
+                      </p>
+                      <p className="text-sm text-muted-foreground">Local</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <Users className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{registrationCount} inscritos</p>
+                      <p className="text-sm text-muted-foreground">
+                        {event.max_participants ? `Máx. ${event.max_participants}` : 'Sem limite'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {profile?.user_type === 'student' && (
+                  <>
+                    {isRegistered ? (
+                      <Button className="w-full h-12 bg-success hover:bg-success/90" disabled>
+                        <CheckCircle2 className="h-5 w-5 mr-2" />
+                        Inscrito
+                      </Button>
+                    ) : isPast || event.status === 'completed' ? (
+                      <Button className="w-full h-12" disabled>
+                        Evento encerrado
+                      </Button>
+                    ) : (
+                      <Button
+                        className="w-full h-12 gradient-primary font-semibold"
+                        onClick={handleRegister}
+                        disabled={processing}
+                      >
+                        {processing ? 'Processando...' : isFree ? 'Inscrever-se' : 'Inscrever-se e Pagar'}
+                      </Button>
+                    )}
+                  </>
+                )}
+
+                {!user && (
+                  <Button
+                    className="w-full h-12 gradient-primary font-semibold"
+                    onClick={() => navigate('/auth')}
+                  >
+                    Fazer login para se inscrever
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+
+      {/* Payment Modal */}
+      <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-primary" />
+              Simular Pagamento
+            </DialogTitle>
+            <DialogDescription>
+              Este é um ambiente de simulação. Clique em confirmar para simular o pagamento e confirmar sua inscrição.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-4">
+            <div className="bg-muted rounded-lg p-4 space-y-2">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Evento</span>
+                <span className="font-medium">{event.title}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Valor</span>
+                <span className="font-bold text-lg">R$ {Number(event.price).toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPaymentModal(false)}>
+              Cancelar
+            </Button>
+            <Button
+              className="gradient-primary"
+              onClick={processRegistration}
+              disabled={processing}
+            >
+              {processing ? 'Processando...' : 'Confirmar Pagamento'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
