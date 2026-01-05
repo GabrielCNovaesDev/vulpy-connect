@@ -137,13 +137,12 @@ export default function EventDetails() {
 
     setProcessing(true);
 
-    const { error } = await supabase
-      .from('event_registrations')
-      .insert({
-        event_id: event.id,
-        user_id: user.id,
-        payment_status: Number(event.price) === 0 ? 'free' : 'paid',
-      });
+    // Use atomic RPC function that prevents race conditions and enforces max_participants
+    const { data, error } = await supabase.rpc('register_for_event', {
+      p_event_id: event.id,
+      p_user_id: user.id,
+      p_payment_status: Number(event.price) === 0 ? 'free' : 'paid',
+    });
 
     setProcessing(false);
     setShowPaymentModal(false);
@@ -152,6 +151,13 @@ export default function EventDetails() {
       toast({
         title: 'Erro na inscrição',
         description: 'Não foi possível realizar sua inscrição. Tente novamente.',
+        variant: 'destructive',
+      });
+    } else if (!data) {
+      // Registration failed because event is full
+      toast({
+        title: 'Evento lotado',
+        description: 'Todas as vagas foram preenchidas.',
         variant: 'destructive',
       });
     } else {

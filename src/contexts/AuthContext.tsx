@@ -111,6 +111,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   ) => {
     const redirectUrl = `${window.location.origin}/`;
     
+    // Pass group_name and group_area in metadata so the database trigger
+    // can create the study_group record atomically
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -119,20 +121,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         data: {
           full_name: fullName,
           user_type: userType,
+          group_name: groupName,
+          group_area: groupArea,
         },
       },
     });
-
-    if (!error && data.user && userType === 'study_group' && groupName && groupArea) {
-      // Wait a bit for profile to be created
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      await supabase.from('study_groups').insert({
-        owner_id: data.user.id,
-        name: groupName,
-        area: groupArea,
-      });
-    }
 
     return { error: error as Error | null };
   };

@@ -317,7 +317,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      register_for_event: {
+        Args: {
+          p_event_id: string
+          p_payment_status?: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       event_modality: "presencial" | "online" | "hibrido"
