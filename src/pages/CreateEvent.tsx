@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -42,9 +42,13 @@ type EventForm = z.infer<typeof eventSchema>;
 
 export default function CreateEvent() {
   const navigate = useNavigate();
+  const { eventId } = useParams<{ eventId: string }>();
   const { studyGroup } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [loadingEvent, setLoadingEvent] = useState(!!eventId);
+
+  const isEditMode = !!eventId;
 
   const form = useForm<EventForm>({
     resolver: zodResolver(eventSchema),
@@ -57,16 +61,61 @@ export default function CreateEvent() {
 
   const modality = form.watch('modality');
 
+  useEffect(() => {
+    if (!eventId) return;
+
+    const fetchEvent = async () => {
+      const { data, error } = await supabase
+        .from('events')
+        .select('*')
+        .eq('id', eventId)
+        .single();
+
+      if (error || !data) {
+        toast({
+          title: 'Erro ao carregar evento',
+          description: 'Não foi possível carregar os dados do evento.',
+          variant: 'destructive',
+        });
+        navigate('/grupo/dashboard');
+        return;
+      }
+
+      const eventDate = new Date(data.event_date);
+      const dateStr = eventDate.toISOString().split('T')[0];
+      const timeStr = eventDate.toTimeString().slice(0, 5);
+
+      form.reset({
+        title: data.title,
+        description: data.description || '',
+        area: data.area,
+        tags: data.tags?.join(', ') || '',
+        modality: data.modality,
+        event_date: dateStr,
+        event_time: timeStr,
+        location: data.location || '',
+        transmission_link: data.transmission_link || '',
+        workload_hours: data.workload_hours,
+        price: Number(data.price),
+        max_participants: data.max_participants || undefined,
+        cover_image_url: data.cover_image_url || '',
+      });
+
+      setLoadingEvent(false);
+    };
+
+    fetchEvent();
+  }, [eventId, form, navigate, toast]);
+
   const onSubmit = async (data: EventForm, publish: boolean) => {
-    if (!studyGroup) return;
+    if (!studyGroup && !isEditMode) return;
 
     setLoading(true);
 
     const eventDateTime = new Date(`${data.event_date}T${data.event_time}`);
     const tagsArray = data.tags ? data.tags.split(',').map((t) => t.trim()) : [];
 
-    const { error } = await supabase.from('events').insert({
-      study_group_id: studyGroup.id,
+    const eventData = {
       title: data.title,
       description: data.description,
       area: data.area,
@@ -79,14 +128,30 @@ export default function CreateEvent() {
       price: data.price,
       max_participants: data.max_participants || null,
       cover_image_url: data.cover_image_url || null,
-      status: publish ? 'published' : 'draft',
-    });
+      status: (publish ? 'published' : 'draft') as 'published' | 'draft',
+    };
+
+    let error;
+
+    if (isEditMode) {
+      const result = await supabase
+        .from('events')
+        .update(eventData)
+        .eq('id', eventId);
+      error = result.error;
+    } else {
+      const result = await supabase.from('events').insert([{
+        ...eventData,
+        study_group_id: studyGroup!.id,
+      }]);
+      error = result.error;
+    }
 
     setLoading(false);
 
     if (error) {
       toast({
-        title: 'Erro ao criar evento',
+        title: isEditMode ? 'Erro ao atualizar evento' : 'Erro ao criar evento',
         description: error.message,
         variant: 'destructive',
       });
@@ -101,6 +166,18 @@ export default function CreateEvent() {
     }
   };
 
+  if (loadingEvent) {
+    return (
+      <div className="container mx-auto px-4 py-8 max-w-3xl">
+        <Card className="border-border/50">
+          <CardContent className="p-8 text-center">
+            <p className="text-muted-foreground">Carregando evento...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-3xl">
       <Button
@@ -114,7 +191,9 @@ export default function CreateEvent() {
 
       <Card className="border-border/50">
         <CardHeader>
-          <CardTitle className="text-2xl font-display">Criar Novo Evento</CardTitle>
+          <CardTitle className="text-2xl font-display">
+            {isEditMode ? 'Editar Evento' : 'Criar Novo Evento'}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <form className="space-y-6">
@@ -148,7 +227,10 @@ export default function CreateEvent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Área *</Label>
-                  <Select onValueChange={(v) => form.setValue('area', v)}>
+                  <Select 
+                    value={form.watch('area')} 
+                    onValueChange={(v) => form.setValue('area', v)}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione a área" />
                     </SelectTrigger>
@@ -339,7 +421,7 @@ export default function CreateEvent() {
                 onClick={form.handleSubmit((data) => onSubmit(data, true))}
                 disabled={loading}
               >
-                {loading ? 'Publicando...' : 'Publicar Evento'}
+                {loading ? 'Salvando...' : isEditMode ? 'Salvar e Publicar' : 'Publicar Evento'}
               </Button>
             </div>
           </form>
