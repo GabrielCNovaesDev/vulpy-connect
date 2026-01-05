@@ -3,24 +3,48 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { MainLayout } from "@/components/layout/MainLayout";
 import Index from "./pages/Index";
+import Auth from "./pages/Auth";
+import Events from "./pages/Events";
+import EventDetails from "./pages/EventDetails";
+import StudentDashboard from "./pages/StudentDashboard";
+import GroupDashboard from "./pages/GroupDashboard";
+import CreateEvent from "./pages/CreateEvent";
+import EventSubscribers from "./pages/EventSubscribers";
+import Certificate from "./pages/Certificate";
+import ValidateCertificate from "./pages/ValidateCertificate";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route element={<MainLayout />}>
+              <Route path="/" element={<Index />} />
+              <Route path="/eventos" element={<Events />} />
+              <Route path="/evento/:id" element={<EventDetails />} />
+              <Route path="/dashboard" element={<StudentDashboard />} />
+              <Route path="/dashboard/certificados" element={<StudentDashboard />} />
+              <Route path="/grupo/dashboard" element={<GroupDashboard />} />
+              <Route path="/grupo/criar-evento" element={<CreateEvent />} />
+              <Route path="/grupo/evento/:eventId/inscritos" element={<EventSubscribers />} />
+              <Route path="/certificado/:id" element={<Certificate />} />
+            </Route>
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/validar" element={<ValidateCertificate />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 
