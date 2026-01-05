@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { EventCard } from '@/components/events/EventCard';
+import { FollowButton } from '@/components/groups/FollowButton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Users, Calendar, Award, MapPin } from 'lucide-react';
+import { Users, Calendar, Award, Heart } from 'lucide-react';
 
 interface StudyGroup {
   id: string;
@@ -39,7 +40,7 @@ export default function GroupProfile() {
   const [group, setGroup] = useState<StudyGroup | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({ totalEvents: 0, totalParticipants: 0, totalHours: 0 });
+  const [stats, setStats] = useState({ totalEvents: 0, totalParticipants: 0, totalHours: 0, followers: 0 });
 
   useEffect(() => {
     if (groupId) {
@@ -89,14 +90,28 @@ export default function GroupProfile() {
         totalParticipants += count || 0;
       }
 
+      // Get followers count
+      const { count: followersCount } = await supabase
+        .from('group_followers')
+        .select('*', { count: 'exact', head: true })
+        .eq('group_id', groupId);
+
       setStats({
         totalEvents: eventsData.length,
         totalParticipants,
         totalHours: eventsData.reduce((acc, e) => acc + e.workload_hours, 0),
+        followers: followersCount || 0,
       });
     }
 
     setLoading(false);
+  };
+
+  const handleFollowChange = () => {
+    setStats((prev) => ({
+      ...prev,
+      followers: prev.followers + (stats.followers ? -1 : 1),
+    }));
   };
 
   const upcomingEvents = events.filter(
@@ -159,15 +174,22 @@ export default function GroupProfile() {
                 <Users className="h-12 w-12 text-white" />
               )}
             </div>
-            <div className="text-center md:text-left">
+            <div className="text-center md:text-left flex-1">
               <h1 className="text-3xl font-display font-bold mb-2">{group.name}</h1>
               {group.description && (
                 <p className="text-white/80 max-w-2xl mb-3">{group.description}</p>
               )}
-              <Badge className="bg-white/20 text-white hover:bg-white/30">
-                {group.area}
-              </Badge>
+              <div className="flex items-center gap-3 justify-center md:justify-start">
+                <Badge className="bg-white/20 text-white hover:bg-white/30">
+                  {group.area}
+                </Badge>
+                <span className="flex items-center gap-1 text-white/80 text-sm">
+                  <Heart className="h-4 w-4" />
+                  {stats.followers} seguidores
+                </span>
+              </div>
             </div>
+            <FollowButton groupId={group.id} onFollowChange={handleFollowChange} />
           </div>
         </div>
       </div>
