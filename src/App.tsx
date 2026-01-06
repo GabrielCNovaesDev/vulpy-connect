@@ -16,6 +16,7 @@ import EventSubscribers from "./pages/EventSubscribers";
 import Certificate from "./pages/Certificate";
 import ValidateCertificate from "./pages/ValidateCertificate";
 import GroupProfile from "./pages/GroupProfile";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -40,6 +41,7 @@ const App = () => (
               <Route path="/grupo/evento/:eventId/inscritos" element={<EventSubscribers />} />
               <Route path="/certificado/:id" element={<Certificate />} />
               <Route path="/grupo/:groupId" element={<GroupProfile />} />
+              <Route path="/perfil" element={<Profile />} />
             </Route>
             <Route path="/auth" element={<Auth />} />
             <Route path="/validar" element={<ValidateCertificate />} />

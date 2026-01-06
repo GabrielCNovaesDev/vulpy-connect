@@ -3,8 +3,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { EventCard } from '@/components/events/EventCard';
 import { EventFilters } from '@/components/events/EventFilters';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
-import { Calendar } from 'lucide-react';
+import { Calendar, History } from 'lucide-react';
 
 interface Event {
   id: string;
@@ -17,6 +18,7 @@ interface Event {
   location: string | null;
   workload_hours: number;
   price: number;
+  status: string;
   study_groups: {
     name: string;
     logo_url: string | null;
@@ -24,7 +26,8 @@ interface Event {
 }
 
 export default function Events() {
-  const [events, setEvents] = useState<Event[]>([]);
+  const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
+  const [pastEvents, setPastEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
@@ -37,7 +40,8 @@ export default function Events() {
   }, []);
 
   const fetchEvents = async () => {
-    const { data, error } = await supabase
+    // Fetch upcoming events
+    const { data: upcoming, error: upcomingError } = await supabase
       .from('events')
       .select(`
         *,
@@ -50,13 +54,33 @@ export default function Events() {
       .gte('event_date', new Date().toISOString())
       .order('event_date', { ascending: true });
 
-    if (!error && data) {
-      setEvents(data as Event[]);
+    if (!upcomingError && upcoming) {
+      setUpcomingEvents(upcoming as Event[]);
     }
+
+    // Fetch past events
+    const { data: past, error: pastError } = await supabase
+      .from('events')
+      .select(`
+        *,
+        study_groups (
+          name,
+          logo_url
+        )
+      `)
+      .in('status', ['published', 'ongoing', 'completed'])
+      .lt('event_date', new Date().toISOString())
+      .order('event_date', { ascending: false })
+      .limit(50);
+
+    if (!pastError && past) {
+      setPastEvents(past as Event[]);
+    }
+
     setLoading(false);
   };
 
-  const filteredEvents = useMemo(() => {
+  const filterEvents = (events: Event[]) => {
     return events.filter((event) => {
       // Search filter
       if (searchQuery) {
@@ -87,7 +111,57 @@ export default function Events() {
 
       return true;
     });
-  }, [events, searchQuery, selectedArea, selectedModality, selectedPrice]);
+  };
+
+  const filteredUpcoming = useMemo(() => filterEvents(upcomingEvents), [upcomingEvents, searchQuery, selectedArea, selectedModality, selectedPrice]);
+  const filteredPast = useMemo(() => filterEvents(pastEvents), [pastEvents, searchQuery, selectedArea, selectedModality, selectedPrice]);
+
+  const renderEventGrid = (events: Event[], isPast: boolean = false) => {
+    if (loading) {
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="space-y-4">
+              <Skeleton className="h-40 w-full rounded-lg" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (events.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center py-16 text-center">
+          <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-4">
+            {isPast ? (
+              <History className="h-10 w-10 text-muted-foreground" />
+            ) : (
+              <Calendar className="h-10 w-10 text-muted-foreground" />
+            )}
+          </div>
+          <h3 className="text-xl font-semibold mb-2">
+            {isPast ? 'Nenhum evento passado encontrado' : 'Nenhum evento encontrado'}
+          </h3>
+          <p className="text-muted-foreground max-w-md">
+            {isPast 
+              ? 'Não há eventos passados com os filtros selecionados.'
+              : 'Não encontramos eventos com os filtros selecionados. Tente ajustar sua busca.'
+            }
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {events.map((event) => (
+          <EventCard key={event.id} event={event} isPast={isPast} />
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -112,33 +186,26 @@ export default function Events() {
         />
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="space-y-4">
-              <Skeleton className="h-40 w-full rounded-lg" />
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-            </div>
-          ))}
-        </div>
-      ) : filteredEvents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-4">
-            <Calendar className="h-10 w-10 text-muted-foreground" />
-          </div>
-          <h3 className="text-xl font-semibold mb-2">Nenhum evento encontrado</h3>
-          <p className="text-muted-foreground max-w-md">
-            Não encontramos eventos com os filtros selecionados. Tente ajustar sua busca.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredEvents.map((event) => (
-            <EventCard key={event.id} event={event} />
-          ))}
-        </div>
-      )}
+      <Tabs defaultValue="upcoming" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="upcoming" className="flex items-center gap-2">
+            <Calendar className="h-4 w-4" />
+            Próximos ({filteredUpcoming.length})
+          </TabsTrigger>
+          <TabsTrigger value="past" className="flex items-center gap-2">
+            <History className="h-4 w-4" />
+            Histórico ({filteredPast.length})
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="upcoming">
+          {renderEventGrid(filteredUpcoming)}
+        </TabsContent>
+
+        <TabsContent value="past">
+          {renderEventGrid(filteredPast, true)}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
