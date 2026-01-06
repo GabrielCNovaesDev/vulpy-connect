@@ -1,12 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Logo } from '@/components/ui/Logo';
 import { CourseSelector } from '@/components/onboarding/CourseSelector';
 import { EventCard } from '@/components/events/EventCard';
+import { ImpactCounter } from '@/components/home/ImpactCounter';
+import { TrendingEvents } from '@/components/home/TrendingEvents';
+import { VerifiedGroups } from '@/components/home/VerifiedGroups';
+import { HowItWorks } from '@/components/home/HowItWorks';
+import { Testimonials } from '@/components/home/Testimonials';
+import { Footer } from '@/components/layout/Footer';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowRight, GraduationCap, Award, Users, Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 
 export default function Index() {
   const { user, profile } = useAuth();
@@ -58,25 +63,17 @@ export default function Index() {
         </div>
       </section>
 
-      {/* Features */}
-      <section className="py-20 bg-background">
-        <div className="container mx-auto px-4">
-          <h2 className="text-3xl font-display font-bold text-center mb-12">Por que usar a Vulpy?</h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              { icon: GraduationCap, title: 'Eventos Acadêmicos', desc: 'Workshops, aulas e seminários organizados por grupos de estudo universitários.' },
-              { icon: Award, title: 'Certificados Validados', desc: 'Receba certificados com código de validação para comprovar sua participação.' },
-              { icon: Users, title: 'Comunidade Ativa', desc: 'Conecte-se com outros estudantes e grupos da sua área de interesse.' },
-            ].map((f) => (
-              <div key={f.title} className="text-center p-6 rounded-2xl bg-card border border-border/50 hover:shadow-lg transition-shadow">
-                <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4"><f.icon className="h-8 w-8 text-primary" /></div>
-                <h3 className="text-xl font-semibold mb-2">{f.title}</h3>
-                <p className="text-muted-foreground">{f.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Impact Counter */}
+      <ImpactCounter />
+
+      {/* Trending Events */}
+      <TrendingEvents />
+
+      {/* How It Works */}
+      <HowItWorks />
+
+      {/* Verified Groups */}
+      <VerifiedGroups />
 
       {/* Featured Events */}
       {featuredEvents.length > 0 && (
@@ -93,6 +90,9 @@ export default function Index() {
         </section>
       )}
 
+      {/* Testimonials */}
+      <Testimonials />
+
       {/* CTA */}
       {!user && (
         <section className="py-20 bg-primary text-primary-foreground">
@@ -103,6 +103,9 @@ export default function Index() {
           </div>
         </section>
       )}
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }

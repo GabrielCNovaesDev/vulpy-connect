@@ -36,6 +36,12 @@ const eventSchema = z.object({
   price: z.coerce.number().min(0, 'Preço inválido'),
   max_participants: z.coerce.number().optional(),
   cover_image_url: z.string().optional(),
+}).refine((data) => {
+  const eventDateTime = new Date(`${data.event_date}T${data.event_time}`);
+  return eventDateTime > new Date();
+}, {
+  message: 'A data e hora do evento devem ser no futuro',
+  path: ['event_date'],
 });
 
 type EventForm = z.infer<typeof eventSchema>;
@@ -300,6 +306,7 @@ export default function CreateEvent() {
                 <Input
                   id="event_date"
                   type="date"
+                  min={new Date().toISOString().split('T')[0]}
                   {...form.register('event_date')}
                 />
                 {form.formState.errors.event_date && (

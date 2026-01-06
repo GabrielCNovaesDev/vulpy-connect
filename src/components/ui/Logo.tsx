@@ -4,9 +4,10 @@ interface LogoProps {
   size?: 'sm' | 'md' | 'lg';
   showText?: boolean;
   className?: string;
+  variant?: 'default' | 'light';
 }
 
-export function Logo({ size = 'md', showText = true, className }: LogoProps) {
+export function Logo({ size = 'md', showText = true, className, variant = 'default' }: LogoProps) {
   const sizeClasses = {
     sm: 'w-8 h-8',
     md: 'w-10 h-10',
@@ -22,16 +23,21 @@ export function Logo({ size = 'md', showText = true, className }: LogoProps) {
   return (
     <div className={cn('flex items-center gap-2', className)}>
       <div className={cn(
-        'gradient-primary rounded-xl flex items-center justify-center shadow-glow',
+        'rounded-xl flex items-center justify-center shadow-glow',
+        variant === 'light' ? 'bg-white/20' : 'gradient-primary',
         sizeClasses[size]
       )}>
-        <span className="text-primary-foreground font-display font-bold">
+        <span className={cn(
+          'font-display font-bold',
+          variant === 'light' ? 'text-white' : 'text-primary-foreground'
+        )}>
           {size === 'lg' ? '🦊' : 'V'}
         </span>
       </div>
       {showText && (
         <span className={cn(
-          'font-display font-bold text-foreground',
+          'font-display font-bold',
+          variant === 'light' ? 'text-white' : 'text-foreground',
           textSizeClasses[size]
         )}>
           Vulpy

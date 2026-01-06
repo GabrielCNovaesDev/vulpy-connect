@@ -25,6 +25,7 @@ interface EventCardProps {
     };
   };
   showActions?: boolean;
+  isPast?: boolean;
 }
 
 const placeholderImages = [
@@ -34,13 +35,16 @@ const placeholderImages = [
   'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=400&h=200&fit=crop',
 ];
 
-export function EventCard({ event, showActions = true }: EventCardProps) {
+export function EventCard({ event, showActions = true, isPast = false }: EventCardProps) {
   const imageUrl = event.cover_image_url || placeholderImages[Math.floor(Math.random() * placeholderImages.length)];
   const isFree = Number(event.price) === 0;
   const eventDate = new Date(event.event_date);
 
   return (
-    <Card className="overflow-hidden group hover:shadow-xl transition-all duration-300 border-border/50 animate-fade-in">
+    <Card className={cn(
+      "overflow-hidden group hover:shadow-xl transition-all duration-300 border-border/50 animate-fade-in",
+      isPast && "opacity-75"
+    )}>
       <div className="relative h-40 overflow-hidden">
         <img
           src={imageUrl}
@@ -50,6 +54,11 @@ export function EventCard({ event, showActions = true }: EventCardProps) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         
         <div className="absolute top-3 left-3 flex gap-2">
+          {isPast && (
+            <Badge variant="secondary" className="bg-muted text-muted-foreground">
+              Encerrado
+            </Badge>
+          )}
           <Badge className="bg-primary text-primary-foreground">
             {event.area}
           </Badge>
