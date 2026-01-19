@@ -44,14 +44,67 @@ export default function Profile() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: 'Arquivo inválido',
+        description: 'Por favor, selecione uma imagem.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: 'Arquivo muito grande',
+        description: 'A imagem deve ter no máximo 2MB.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setLoading(true);
 
-    // Upload to Supabase Storage (if bucket exists) or use URL
-    // For now, we'll show a placeholder message
-    toast({
-      title: 'Em breve!',
-      description: 'Upload de imagem estará disponível em breve.',
-    });
+    try {
+      // Get file extension
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/avatar.${fileExt}`;
+
+      // Upload to Supabase Storage
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+
+      // Update profile with new avatar URL (with cache busting)
+      const avatarUrl = `${publicUrl}?t=${Date.now()}`;
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: avatarUrl })
+        .eq('id', user.id);
+
+      if (updateError) throw updateError;
+
+      toast({
+        title: 'Avatar atualizado!',
+        description: 'Sua foto de perfil foi alterada com sucesso.',
+      });
+
+      refreshProfile();
+    } catch (error: any) {
+      toast({
+        title: 'Erro ao fazer upload',
+        description: error.message || 'Não foi possível atualizar sua foto.',
+        variant: 'destructive',
+      });
+    }
 
     setLoading(false);
   };

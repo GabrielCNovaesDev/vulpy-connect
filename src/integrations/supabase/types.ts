@@ -97,6 +97,8 @@ export type Database = {
       }
       event_registrations: {
         Row: {
+          checked_in: boolean | null
+          checked_in_at: string | null
           event_id: string
           id: string
           payment_status: string | null
@@ -104,6 +106,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          checked_in?: boolean | null
+          checked_in_at?: string | null
           event_id: string
           id?: string
           payment_status?: string | null
@@ -111,6 +115,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          checked_in?: boolean | null
+          checked_in_at?: string | null
           event_id?: string
           id?: string
           payment_status?: string | null
@@ -238,6 +244,47 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          created_at: string | null
+          id: string
+          message: string
+          read: boolean | null
+          related_id: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          message: string
+          read?: boolean | null
+          related_id?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          message?: string
+          read?: boolean | null
+          related_id?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -317,6 +364,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      perform_checkin: {
+        Args: { p_event_id: string; p_user_id: string }
+        Returns: boolean
+      }
       register_for_event: {
         Args: {
           p_event_id: string
