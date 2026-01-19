@@ -7,6 +7,7 @@ import { Logo } from '@/components/ui/Logo';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ArrowLeft, Download, Share2, CheckCircle } from 'lucide-react';
+import { LinkedInShareButton } from '@/components/social/LinkedInShareButton';
 
 interface CertificateData {
   id: string;
@@ -106,6 +107,11 @@ export default function Certificate() {
               <Share2 className="h-4 w-4 mr-2" />
               Compartilhar
             </Button>
+            <LinkedInShareButton
+              url={window.location.href}
+              title={`Certificado: ${certificate.events.title}`}
+              summary={`Participei do evento "${certificate.events.title}" organizado por ${certificate.events.study_groups.name} com carga horária de ${certificate.events.workload_hours} horas.`}
+            />
             <Button className="gradient-primary" onClick={() => window.print()}>
               <Download className="h-4 w-4 mr-2" />
               Baixar PDF

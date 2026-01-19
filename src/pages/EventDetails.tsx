@@ -27,8 +27,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   CreditCard,
+  Share2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { LinkedInShareButton } from '@/components/social/LinkedInShareButton';
 
 interface Event {
   id: string;
@@ -341,10 +343,19 @@ export default function EventDetails() {
                 {profile?.user_type === 'student' && (
                   <>
                     {isRegistered ? (
-                      <Button className="w-full h-12 bg-success hover:bg-success/90" disabled>
-                        <CheckCircle2 className="h-5 w-5 mr-2" />
-                        Inscrito
-                      </Button>
+                      <div className="space-y-3">
+                        <Button className="w-full h-12 bg-success hover:bg-success/90" disabled>
+                          <CheckCircle2 className="h-5 w-5 mr-2" />
+                          Inscrito
+                        </Button>
+                        <LinkedInShareButton
+                          url={window.location.href}
+                          className="w-full"
+                          variant="outline"
+                        >
+                          Compartilhar participação
+                        </LinkedInShareButton>
+                      </div>
                     ) : isPast || event.status === 'completed' ? (
                       <Button className="w-full h-12" disabled>
                         Evento encerrado

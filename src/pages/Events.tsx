@@ -2,10 +2,12 @@ import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { EventCard } from '@/components/events/EventCard';
 import { EventFilters } from '@/components/events/EventFilters';
+import { AdvancedFilters } from '@/components/events/AdvancedFilters';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { Calendar, History } from 'lucide-react';
+import { DateRange } from 'react-day-picker';
 
 interface Event {
   id: string;
@@ -19,6 +21,7 @@ interface Event {
   workload_hours: number;
   price: number;
   status: string;
+  study_group_id: string;
   study_groups: {
     name: string;
     logo_url: string | null;
@@ -33,6 +36,10 @@ export default function Events() {
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [selectedModality, setSelectedModality] = useState<string | null>(null);
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
+  // Advanced filters
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [workloadRange, setWorkloadRange] = useState<[number, number]>([1, 20]);
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const { profile } = useAuth();
 
   useEffect(() => {
@@ -109,12 +116,35 @@ export default function Events() {
         if (selectedPrice === 'paid' && isFree) return false;
       }
 
+      // Date range filter
+      if (dateRange?.from) {
+        const eventDate = new Date(event.event_date);
+        if (eventDate < dateRange.from) return false;
+        if (dateRange.to && eventDate > dateRange.to) return false;
+      }
+
+      // Workload range filter
+      if (event.workload_hours < workloadRange[0] || event.workload_hours > workloadRange[1]) {
+        return false;
+      }
+
+      // Study group filter
+      if (selectedGroup && selectedGroup !== 'all' && event.study_group_id !== selectedGroup) {
+        return false;
+      }
+
       return true;
     });
   };
 
-  const filteredUpcoming = useMemo(() => filterEvents(upcomingEvents), [upcomingEvents, searchQuery, selectedArea, selectedModality, selectedPrice]);
-  const filteredPast = useMemo(() => filterEvents(pastEvents), [pastEvents, searchQuery, selectedArea, selectedModality, selectedPrice]);
+  const filteredUpcoming = useMemo(
+    () => filterEvents(upcomingEvents),
+    [upcomingEvents, searchQuery, selectedArea, selectedModality, selectedPrice, dateRange, workloadRange, selectedGroup]
+  );
+  const filteredPast = useMemo(
+    () => filterEvents(pastEvents),
+    [pastEvents, searchQuery, selectedArea, selectedModality, selectedPrice, dateRange, workloadRange, selectedGroup]
+  );
 
   const renderEventGrid = (events: Event[], isPast: boolean = false) => {
     if (loading) {
@@ -172,7 +202,7 @@ export default function Events() {
         </p>
       </div>
 
-      <div className="mb-8">
+      <div className="space-y-4 mb-8">
         <EventFilters
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -183,6 +213,14 @@ export default function Events() {
           selectedPrice={selectedPrice}
           onPriceChange={setSelectedPrice}
           mainCourse={profile?.main_course}
+        />
+        <AdvancedFilters
+          dateRange={dateRange}
+          onDateRangeChange={setDateRange}
+          workloadRange={workloadRange}
+          onWorkloadRangeChange={setWorkloadRange}
+          selectedGroup={selectedGroup}
+          onGroupChange={setSelectedGroup}
         />
       </div>
 
