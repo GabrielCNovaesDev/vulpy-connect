@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LinkedInShareButton } from '@/components/social/LinkedInShareButton';
+import { SubcategoryBadges } from '@/components/events/SubcategoryBadges';
 
 interface Event {
   id: string;
@@ -246,12 +247,13 @@ export default function EventDetails() {
                 {event.description || 'Descrição não disponível.'}
               </p>
               {event.tags && event.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-4">
-                  {event.tags.map((tag) => (
-                    <Badge key={tag} variant="outline">
-                      {tag}
-                    </Badge>
-                  ))}
+                <div className="mt-4">
+                  <h3 className="text-sm font-medium text-muted-foreground mb-2">Subcategorias</h3>
+                  <SubcategoryBadges 
+                    subcategories={event.tags} 
+                    maxVisible={8} 
+                    size="md"
+                  />
                 </div>
               )}
             </section>

@@ -15,6 +15,7 @@ interface Event {
   description: string | null;
   cover_image_url: string | null;
   area: string;
+  tags?: string[];
   modality: string;
   event_date: string;
   location: string | null;
@@ -36,6 +37,7 @@ export default function Events() {
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [selectedModality, setSelectedModality] = useState<string | null>(null);
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   // Advanced filters
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [workloadRange, setWorkloadRange] = useState<[number, number]>([1, 20]);
@@ -116,6 +118,13 @@ export default function Events() {
         if (selectedPrice === 'paid' && isFree) return false;
       }
 
+      // Subcategory filter
+      if (selectedSubcategory && selectedSubcategory !== 'all') {
+        if (!event.tags || !event.tags.includes(selectedSubcategory)) {
+          return false;
+        }
+      }
+
       // Date range filter
       if (dateRange?.from) {
         const eventDate = new Date(event.event_date);
@@ -139,11 +148,11 @@ export default function Events() {
 
   const filteredUpcoming = useMemo(
     () => filterEvents(upcomingEvents),
-    [upcomingEvents, searchQuery, selectedArea, selectedModality, selectedPrice, dateRange, workloadRange, selectedGroup]
+    [upcomingEvents, searchQuery, selectedArea, selectedModality, selectedPrice, selectedSubcategory, dateRange, workloadRange, selectedGroup]
   );
   const filteredPast = useMemo(
     () => filterEvents(pastEvents),
-    [pastEvents, searchQuery, selectedArea, selectedModality, selectedPrice, dateRange, workloadRange, selectedGroup]
+    [pastEvents, searchQuery, selectedArea, selectedModality, selectedPrice, selectedSubcategory, dateRange, workloadRange, selectedGroup]
   );
 
   const renderEventGrid = (events: Event[], isPast: boolean = false) => {
@@ -207,11 +216,19 @@ export default function Events() {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           selectedArea={selectedArea}
-          onAreaChange={setSelectedArea}
+          onAreaChange={(area) => {
+            setSelectedArea(area);
+            // Clear subcategory when area changes
+            if (area !== selectedArea) {
+              setSelectedSubcategory(null);
+            }
+          }}
           selectedModality={selectedModality}
           onModalityChange={setSelectedModality}
           selectedPrice={selectedPrice}
           onPriceChange={setSelectedPrice}
+          selectedSubcategory={selectedSubcategory}
+          onSubcategoryChange={setSelectedSubcategory}
           mainCourse={profile?.main_course}
         />
         <AdvancedFilters

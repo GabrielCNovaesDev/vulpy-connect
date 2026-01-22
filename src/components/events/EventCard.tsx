@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-
+import { SubcategoryBadges } from './SubcategoryBadges';
 interface EventCardProps {
   event: {
     id: string;
@@ -14,6 +14,7 @@ interface EventCardProps {
     description: string | null;
     cover_image_url: string | null;
     area: string;
+    tags?: string[];
     modality: string;
     event_date: string;
     location: string | null;
@@ -93,9 +94,17 @@ export function EventCard({ event, showActions = true, isPast = false }: EventCa
         </h3>
         
         {event.study_groups && (
-          <p className="text-sm text-muted-foreground mb-3">
+          <p className="text-sm text-muted-foreground mb-2">
             por <span className="font-medium text-foreground">{event.study_groups.name}</span>
           </p>
+        )}
+
+        {event.tags && event.tags.length > 0 && (
+          <SubcategoryBadges 
+            subcategories={event.tags} 
+            maxVisible={3} 
+            className="mb-3"
+          />
         )}
 
         <div className="space-y-2 text-sm text-muted-foreground">
