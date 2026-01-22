@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { EVENT_AREAS } from '@/lib/constants';
+import { EVENT_AREAS, COURSE_SUBCATEGORIES, getCourseFromArea, getSubcategoryLabel } from '@/lib/constants';
 
 interface EventFiltersProps {
   searchQuery: string;
@@ -20,6 +20,8 @@ interface EventFiltersProps {
   onModalityChange: (modality: string | null) => void;
   selectedPrice: string | null;
   onPriceChange: (price: string | null) => void;
+  selectedSubcategory: string | null;
+  onSubcategoryChange: (subcategory: string | null) => void;
   mainCourse?: string | null;
 }
 
@@ -32,18 +34,30 @@ export function EventFilters({
   onModalityChange,
   selectedPrice,
   onPriceChange,
+  selectedSubcategory,
+  onSubcategoryChange,
   mainCourse,
 }: EventFiltersProps) {
   const filteredAreas = mainCourse 
     ? EVENT_AREAS.filter(area => area.course === mainCourse)
     : EVENT_AREAS;
 
-  const hasFilters = selectedArea || selectedModality || selectedPrice;
+  // Get subcategories based on selected area or main course
+  const courseForSubcategories = selectedArea 
+    ? getCourseFromArea(selectedArea) 
+    : mainCourse;
+  
+  const availableSubcategories = courseForSubcategories 
+    ? COURSE_SUBCATEGORIES[courseForSubcategories] || []
+    : [];
+
+  const hasFilters = selectedArea || selectedModality || selectedPrice || selectedSubcategory;
 
   const clearFilters = () => {
     onAreaChange(null);
     onModalityChange(null);
     onPriceChange(null);
+    onSubcategoryChange(null);
   };
 
   return (
@@ -59,7 +73,13 @@ export function EventFilters({
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Select value={selectedArea || ''} onValueChange={(v) => onAreaChange(v || null)}>
+        <Select value={selectedArea || ''} onValueChange={(v) => {
+          onAreaChange(v || null);
+          // Clear subcategory when area changes
+          if (v !== selectedArea) {
+            onSubcategoryChange(null);
+          }
+        }}>
           <SelectTrigger className="w-[180px] bg-card">
             <SelectValue placeholder="Área" />
           </SelectTrigger>
@@ -72,6 +92,22 @@ export function EventFilters({
             ))}
           </SelectContent>
         </Select>
+
+        {availableSubcategories.length > 0 && (
+          <Select value={selectedSubcategory || ''} onValueChange={(v) => onSubcategoryChange(v || null)}>
+            <SelectTrigger className="w-[180px] bg-card">
+              <SelectValue placeholder="Subcategoria" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas subcategorias</SelectItem>
+              {availableSubcategories.map((sub) => (
+                <SelectItem key={sub.id} value={sub.id}>
+                  {sub.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
 
         <Select value={selectedModality || ''} onValueChange={(v) => onModalityChange(v || null)}>
           <SelectTrigger className="w-[180px] bg-card">
@@ -116,6 +152,9 @@ export function EventFilters({
           )}
           {selectedPrice && selectedPrice !== 'all' && (
             <Badge variant="secondary">{selectedPrice === 'free' ? 'Gratuito' : 'Pago'}</Badge>
+          )}
+          {selectedSubcategory && selectedSubcategory !== 'all' && (
+            <Badge variant="secondary">{getSubcategoryLabel(selectedSubcategory)}</Badge>
           )}
         </div>
       )}

@@ -19,14 +19,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, Tag } from 'lucide-react';
-import { EVENT_AREAS } from '@/lib/constants';
+import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign } from 'lucide-react';
+import { EVENT_AREAS, MAX_SUBCATEGORIES } from '@/lib/constants';
+import { SubcategorySelector } from '@/components/events/SubcategorySelector';
 
 const eventSchema = z.object({
   title: z.string().min(5, 'Título muito curto'),
   description: z.string().min(20, 'Descrição muito curta'),
   area: z.string().min(1, 'Selecione uma área'),
-  tags: z.string().optional(),
+  tags: z.array(z.string()).max(MAX_SUBCATEGORIES, `Máximo de ${MAX_SUBCATEGORIES} subcategorias`),
   modality: z.enum(['online', 'presencial', 'hibrido']),
   event_date: z.string().min(1, 'Data obrigatória'),
   event_time: z.string().min(1, 'Horário obrigatório'),
@@ -62,10 +63,13 @@ export default function CreateEvent() {
       modality: 'online',
       workload_hours: 2,
       price: 0,
+      tags: [],
     },
   });
 
   const modality = form.watch('modality');
+  const selectedArea = form.watch('area');
+  const selectedTags = form.watch('tags') || [];
 
   useEffect(() => {
     if (!eventId) return;
@@ -95,7 +99,7 @@ export default function CreateEvent() {
         title: data.title,
         description: data.description || '',
         area: data.area,
-        tags: data.tags?.join(', ') || '',
+        tags: data.tags || [],
         modality: data.modality,
         event_date: dateStr,
         event_time: timeStr,
@@ -119,13 +123,12 @@ export default function CreateEvent() {
     setLoading(true);
 
     const eventDateTime = new Date(`${data.event_date}T${data.event_time}`);
-    const tagsArray = data.tags ? data.tags.split(',').map((t) => t.trim()) : [];
 
     const eventData = {
       title: data.title,
       description: data.description,
       area: data.area,
-      tags: tagsArray,
+      tags: data.tags,
       modality: data.modality,
       event_date: eventDateTime.toISOString(),
       location: data.location,
@@ -171,6 +174,18 @@ export default function CreateEvent() {
       navigate('/grupo/dashboard');
     }
   };
+
+  // Clear subcategories when area changes
+  useEffect(() => {
+    if (selectedArea && selectedTags.length > 0) {
+      // Validate that selected tags are still valid for the new area
+      // For now we'll clear them when area changes to avoid mismatched subcategories
+      const currentArea = form.getValues('area');
+      if (currentArea !== selectedArea) {
+        form.setValue('tags', []);
+      }
+    }
+  }, [selectedArea]);
 
   if (loadingEvent) {
     return (
@@ -230,41 +245,41 @@ export default function CreateEvent() {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Área *</Label>
-                  <Select 
-                    value={form.watch('area')} 
-                    onValueChange={(v) => form.setValue('area', v)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione a área" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EVENT_AREAS.map((area) => (
-                        <SelectItem key={area.id} value={area.id}>
-                          {area.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {form.formState.errors.area && (
-                    <p className="text-sm text-destructive">{form.formState.errors.area.message}</p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="tags">
-                    <Tag className="h-4 w-4 inline mr-1" />
-                    Tags (separadas por vírgula)
-                  </Label>
-                  <Input
-                    id="tags"
-                    placeholder="ecg, arritmias, emergência"
-                    {...form.register('tags')}
-                  />
-                </div>
+              <div className="space-y-2">
+                <Label>Área *</Label>
+                <Select 
+                  value={selectedArea} 
+                  onValueChange={(v) => {
+                    form.setValue('area', v);
+                    form.setValue('tags', []); // Clear tags when area changes
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a área" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EVENT_AREAS.map((area) => (
+                      <SelectItem key={area.id} value={area.id}>
+                        {area.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {form.formState.errors.area && (
+                  <p className="text-sm text-destructive">{form.formState.errors.area.message}</p>
+                )}
               </div>
+
+              {/* Subcategory Selector */}
+              <SubcategorySelector
+                selectedArea={selectedArea || ''}
+                selectedSubcategories={selectedTags}
+                onSubcategoriesChange={(subcategories) => form.setValue('tags', subcategories)}
+                disabled={loading}
+              />
+              {form.formState.errors.tags && (
+                <p className="text-sm text-destructive">{form.formState.errors.tags.message}</p>
+              )}
             </div>
 
             {/* Modality */}
