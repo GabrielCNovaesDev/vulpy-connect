@@ -12,7 +12,8 @@ import { XPProgressBar } from '@/components/gamification/XPProgressBar';
 import { useUserXP } from '@/hooks/useUserXP';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkles } from 'lucide-react';
+import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkles, Hourglass, X } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface Registration {
   id: string;
@@ -54,10 +55,12 @@ interface EventRatingData {
 
 export default function StudentDashboard() {
   const { user, profile } = useAuth();
+  const { toast } = useToast();
   const { xp, progress } = useUserXP();
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [ratings, setRatings] = useState<Record<string, EventRatingData>>({});
+  const [waitlist, setWaitlist] = useState<WaitlistItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [ratingEventId, setRatingEventId] = useState<string | null>(null);
 
@@ -128,7 +131,36 @@ export default function StudentDashboard() {
       setRatings(ratingsMap);
     }
 
+    // Fetch waitlist entries
+    const { data: waitlistData } = await supabase
+      .from('event_waitlist')
+      .select('id, position, created_at, events(id, title, event_date, workload_hours, study_groups(name))')
+      .eq('user_id', user!.id)
+      .order('position', { ascending: true });
+
+    if (waitlistData) {
+      setWaitlist(waitlistData as any);
+    }
+
     setLoading(false);
+  };
+
+  const handleLeaveWaitlist = async (waitlistId: string) => {
+    const { error } = await supabase
+      .from('event_waitlist')
+      .delete()
+      .eq('id', waitlistId);
+
+    if (error) {
+      toast({
+        title: 'Erro ao sair da fila',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      setWaitlist((prev) => prev.filter((w) => w.id !== waitlistId));
+      toast({ title: 'Você saiu da lista de espera.' });
+    }
   };
 
   const upcomingEvents = registrations.filter(
