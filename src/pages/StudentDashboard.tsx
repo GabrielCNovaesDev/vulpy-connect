@@ -286,6 +286,56 @@ export default function StudentDashboard() {
         </Card>
       </div>
 
+      {/* Waitlist (only events where user is NOT registered) */}
+      {(() => {
+        const registeredEventIds = new Set(registrations.map((r) => r.events.id));
+        const pendingWaitlist = waitlist.filter((w) => !registeredEventIds.has(w.events.id));
+        if (pendingWaitlist.length === 0) return null;
+        return (
+          <Card className="mb-8 border-border/50 bg-gradient-to-br from-primary/5 to-transparent">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Hourglass className="h-5 w-5 text-primary" />
+                Lista de Espera ({pendingWaitlist.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {pendingWaitlist.map((w) => (
+                <div
+                  key={w.id}
+                  className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-card"
+                >
+                  <Badge variant="outline" className="border-primary/40 text-primary shrink-0">
+                    #{w.position}
+                  </Badge>
+                  <div className="flex-1 min-w-0">
+                    <Link
+                      to={`/evento/${w.events.id}`}
+                      className="font-semibold hover:underline truncate block"
+                    >
+                      {w.events.title}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      {w.events.study_groups.name} •{' '}
+                      {format(new Date(w.events.event_date), "dd/MM/yyyy", { locale: ptBR })}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleLeaveWaitlist(w.id)}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Sair
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        );
+      })()}
+
       <Tabs defaultValue="upcoming" className="space-y-6">
         <TabsList>
           <TabsTrigger value="upcoming">Próximos Eventos ({upcomingEvents.length})</TabsTrigger>
