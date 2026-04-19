@@ -21,6 +21,7 @@ import CheckIn from "./pages/CheckIn";
 import Achievements from "./pages/Achievements";
 import Ranking from "./pages/Ranking";
 import ExploreGroups from "./pages/ExploreGroups";
+import StudentPortfolio from "./pages/StudentPortfolio";
 import NotFound from "./pages/NotFound";
 import { XPNotification } from "@/components/gamification/XPNotification";
 
@@ -52,6 +53,7 @@ const App = () => (
               <Route path="/check-in/:eventId" element={<CheckIn />} />
               <Route path="/conquistas" element={<Achievements />} />
               <Route path="/ranking" element={<Ranking />} />
+              <Route path="/aluno/:userId" element={<StudentPortfolio />} />
             </Route>
             <Route path="/auth" element={<Auth />} />
             <Route path="/validar" element={<ValidateCertificate />} />
