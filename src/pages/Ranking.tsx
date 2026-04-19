@@ -65,7 +65,7 @@ export default function Ranking() {
     if (period === 'all') {
       const { data: xpRows } = await supabase
         .from('user_xp')
-        .select('user_id, total_xp, level')
+        .select('user_id, total_xp, level, current_streak' as any)
         .order('total_xp', { ascending: false })
         .limit(100);
 
@@ -75,7 +75,7 @@ export default function Ranking() {
         return;
       }
 
-      const ids = xpRows.map((r) => r.user_id);
+      const ids = (xpRows as any[]).map((r) => r.user_id);
       const { data: profs } = await supabase
         .from('profiles')
         .select('id, full_name, avatar_url, main_course')
@@ -83,7 +83,7 @@ export default function Ranking() {
 
       const profMap = new Map((profs || []).map((p) => [p.id, p]));
 
-      const merged: LeaderboardEntry[] = xpRows.map((r, idx) => {
+      const merged: LeaderboardEntry[] = (xpRows as any[]).map((r, idx) => {
         const p = profMap.get(r.user_id);
         return {
           user_id: r.user_id,
@@ -92,6 +92,7 @@ export default function Ranking() {
           main_course: p?.main_course || null,
           total_xp: r.total_xp,
           level: r.level,
+          current_streak: r.current_streak ?? 0,
           position: idx + 1,
         };
       });
@@ -126,12 +127,19 @@ export default function Ranking() {
         .slice(0, 100);
 
       const ids = sorted.map(([id]) => id);
-      const { data: profs } = await supabase
-        .from('profiles')
-        .select('id, full_name, avatar_url, main_course')
-        .in('id', ids);
+      const [{ data: profs }, { data: streaks }] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, full_name, avatar_url, main_course')
+          .in('id', ids),
+        supabase
+          .from('user_xp')
+          .select('user_id, current_streak' as any)
+          .in('user_id', ids),
+      ]);
 
       const profMap = new Map((profs || []).map((p) => [p.id, p]));
+      const streakMap = new Map(((streaks as any[]) || []).map((s) => [s.user_id, s.current_streak ?? 0]));
 
       const merged: LeaderboardEntry[] = sorted.map(([userId, xp], idx) => {
         const p = profMap.get(userId);
@@ -142,6 +150,7 @@ export default function Ranking() {
           main_course: p?.main_course || null,
           total_xp: xp,
           level: calculateLevel(xp),
+          current_streak: streakMap.get(userId) ?? 0,
           position: idx + 1,
         };
       });

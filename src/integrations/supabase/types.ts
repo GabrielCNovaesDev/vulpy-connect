@@ -496,24 +496,33 @@ export type Database = {
       user_xp: {
         Row: {
           created_at: string
+          current_streak: number
           id: string
+          last_activity_week: string | null
           level: number
+          longest_streak: number
           total_xp: number
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
+          current_streak?: number
           id?: string
+          last_activity_week?: string | null
           level?: number
+          longest_streak?: number
           total_xp?: number
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
+          current_streak?: number
           id?: string
+          last_activity_week?: string | null
           level?: number
+          longest_streak?: number
           total_xp?: number
           updated_at?: string
           user_id?: string
@@ -578,6 +587,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      update_user_streak: { Args: { p_user_id: string }; Returns: undefined }
     }
     Enums: {
       event_modality: "presencial" | "online" | "hibrido"

@@ -6,11 +6,13 @@ import { getLevelProgress } from '@/lib/gamification';
 export interface UserXPData {
   total_xp: number;
   level: number;
+  current_streak: number;
+  longest_streak: number;
 }
 
 export function useUserXP() {
   const { user } = useAuth();
-  const [xp, setXp] = useState<UserXPData>({ total_xp: 0, level: 1 });
+  const [xp, setXp] = useState<UserXPData>({ total_xp: 0, level: 1, current_streak: 0, longest_streak: 0 });
   const [loading, setLoading] = useState(true);
 
   const fetchXP = async () => {
@@ -20,11 +22,11 @@ export function useUserXP() {
     }
     const { data } = await supabase
       .from('user_xp')
-      .select('total_xp, level')
+      .select('total_xp, level, current_streak, longest_streak' as any)
       .eq('user_id', user.id)
       .maybeSingle();
 
-    if (data) setXp(data);
+    if (data) setXp(data as any);
     setLoading(false);
   };
 
@@ -46,9 +48,12 @@ export function useUserXP() {
         },
         (payload) => {
           if (payload.new && 'total_xp' in payload.new) {
+            const n = payload.new as any;
             setXp({
-              total_xp: (payload.new as any).total_xp,
-              level: (payload.new as any).level,
+              total_xp: n.total_xp,
+              level: n.level,
+              current_streak: n.current_streak ?? 0,
+              longest_streak: n.longest_streak ?? 0,
             });
           }
         }
