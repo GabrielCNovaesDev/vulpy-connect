@@ -200,13 +200,23 @@ export default function StudentDashboard() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-display font-bold mb-2">
-          Olá, {profile?.full_name?.split(' ')[0]}! 👋
-        </h1>
-        <p className="text-muted-foreground">
-          Acompanhe seus eventos e certificados
-        </p>
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-display font-bold mb-2">
+            Olá, {profile?.full_name?.split(' ')[0]}! 👋
+          </h1>
+          <p className="text-muted-foreground">
+            Acompanhe seus eventos e certificados
+          </p>
+        </div>
+        {user && (
+          <Button variant="outline" asChild>
+            <Link to={`/aluno/${user.id}`}>
+              <ExternalLink className="h-4 w-4 mr-2" />
+              Ver meu portfólio público
+            </Link>
+          </Button>
+        )}
       </div>
 
       {/* XP Progress */}
