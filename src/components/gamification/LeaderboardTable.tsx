@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Crown, Medal, Trophy } from 'lucide-react';
+import { Crown, Medal, Trophy, Flame } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { COURSES } from '@/lib/constants';
 
@@ -12,6 +12,7 @@ export interface LeaderboardEntry {
   total_xp: number;
   level: number;
   position: number;
+  current_streak?: number;
 }
 
 interface LeaderboardTableProps {
@@ -70,6 +71,12 @@ export function LeaderboardTable({ entries, currentUserId }: LeaderboardTablePro
                 <p className="text-xs text-muted-foreground">{courseLabel(e.main_course)}</p>
               )}
             </div>
+            {typeof e.current_streak === 'number' && e.current_streak > 0 && (
+              <div className="hidden sm:flex items-center gap-1 text-amber-500" title={`${e.current_streak} semanas de streak`}>
+                <Flame className="h-4 w-4 fill-amber-500" />
+                <span className="text-sm font-bold">{e.current_streak}</span>
+              </div>
+            )}
             <div className="text-right">
               <Badge variant="outline" className="mb-1">Nv {e.level}</Badge>
               <p className="text-sm font-bold text-primary">
