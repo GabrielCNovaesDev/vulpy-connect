@@ -198,20 +198,46 @@ export default function CreateEvent() {
     setLoading(false);
 
     if (error) {
+      setLoading(false);
       toast({
         title: isEditMode ? 'Erro ao atualizar evento' : 'Erro ao criar evento',
         description: error.message,
         variant: 'destructive',
       });
-    } else {
-      toast({
-        title: publish ? 'Evento publicado!' : 'Rascunho salvo!',
-        description: publish
-          ? 'Seu evento já está disponível para inscrições.'
-          : 'Você pode editar e publicar depois.',
-      });
-      navigate('/grupo/dashboard');
+      return;
     }
+
+    // Save as template if checkbox is checked (only on create, not edit)
+    if (!isEditMode && saveAsTemplate && templateName.trim() && studyGroup) {
+      const { error: tplError } = await (supabase as any).from('event_templates').insert([{
+        study_group_id: studyGroup.id,
+        name: templateName.trim(),
+        title: data.title,
+        description: data.description,
+        area: data.area,
+        tags: data.tags,
+        modality: data.modality,
+        workload_hours: data.workload_hours,
+        price: data.price,
+        max_participants: data.max_participants || null,
+      }]);
+      if (tplError) {
+        toast({
+          title: 'Evento salvo, mas falha ao salvar template',
+          description: tplError.message,
+          variant: 'destructive',
+        });
+      }
+    }
+
+    setLoading(false);
+    toast({
+      title: publish ? 'Evento publicado!' : 'Rascunho salvo!',
+      description: publish
+        ? 'Seu evento já está disponível para inscrições.'
+        : 'Você pode editar e publicar depois.',
+    });
+    navigate('/grupo/dashboard');
   };
 
   // Clear subcategories when area changes
