@@ -18,8 +18,9 @@ import {
 } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3 } from 'lucide-react';
+import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass } from 'lucide-react';
 import { GroupAnalytics } from '@/components/groups/GroupAnalytics';
+import { WaitlistDialog } from '@/components/events/WaitlistDialog';
 
 interface Event {
   id: string;
@@ -29,8 +30,10 @@ interface Event {
   price: number;
   workload_hours: number;
   modality: string;
+  max_participants: number | null;
   cover_image_url: string | null;
   registrations_count?: number;
+  waitlist_count?: number;
 }
 
 export default function GroupDashboard() {
@@ -42,6 +45,7 @@ export default function GroupDashboard() {
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [waitlistDialogEvent, setWaitlistDialogEvent] = useState<Event | null>(null);
 
   useEffect(() => {
     if (studyGroup) {
@@ -59,14 +63,24 @@ export default function GroupDashboard() {
       .order('event_date', { ascending: false });
 
     if (!error && data) {
-      // Get registration counts
+      // Get registration & waitlist counts
       const eventsWithCounts = await Promise.all(
         data.map(async (event) => {
-          const { count } = await supabase
-            .from('event_registrations')
-            .select('*', { count: 'exact', head: true })
-            .eq('event_id', event.id);
-          return { ...event, registrations_count: count || 0 };
+          const [{ count: regCount }, { count: wlCount }] = await Promise.all([
+            supabase
+              .from('event_registrations')
+              .select('*', { count: 'exact', head: true })
+              .eq('event_id', event.id),
+            supabase
+              .from('event_waitlist')
+              .select('*', { count: 'exact', head: true })
+              .eq('event_id', event.id),
+          ]);
+          return {
+            ...event,
+            registrations_count: regCount || 0,
+            waitlist_count: wlCount || 0,
+          };
         })
       );
       setEvents(eventsWithCounts);
