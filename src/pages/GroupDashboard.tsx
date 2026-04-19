@@ -18,7 +18,8 @@ import {
 } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings } from 'lucide-react';
+import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3 } from 'lucide-react';
+import { GroupAnalytics } from '@/components/groups/GroupAnalytics';
 
 interface Event {
   id: string;
@@ -27,6 +28,7 @@ interface Event {
   status: string;
   price: number;
   workload_hours: number;
+  modality: string;
   cover_image_url: string | null;
   registrations_count?: number;
 }
@@ -218,6 +220,10 @@ export default function GroupDashboard() {
           <TabsTrigger value="active">Ativos ({activeEvents.length})</TabsTrigger>
           <TabsTrigger value="draft">Rascunhos ({draftEvents.length})</TabsTrigger>
           <TabsTrigger value="completed">Concluídos ({completedEvents.length})</TabsTrigger>
+          <TabsTrigger value="analytics">
+            <BarChart3 className="h-4 w-4 mr-1.5" />
+            Analytics
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="active">
@@ -354,6 +360,10 @@ export default function GroupDashboard() {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="analytics">
+          <GroupAnalytics events={events} studyGroupId={studyGroup?.id} />
         </TabsContent>
       </Tabs>
 
