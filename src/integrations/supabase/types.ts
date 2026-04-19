@@ -173,6 +173,59 @@ export type Database = {
           },
         ]
       }
+      event_templates: {
+        Row: {
+          area: string | null
+          created_at: string
+          description: string | null
+          id: string
+          max_participants: number | null
+          modality: string | null
+          name: string
+          price: number | null
+          study_group_id: string
+          tags: string[] | null
+          title: string | null
+          workload_hours: number | null
+        }
+        Insert: {
+          area?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_participants?: number | null
+          modality?: string | null
+          name: string
+          price?: number | null
+          study_group_id: string
+          tags?: string[] | null
+          title?: string | null
+          workload_hours?: number | null
+        }
+        Update: {
+          area?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_participants?: number | null
+          modality?: string | null
+          name?: string
+          price?: number | null
+          study_group_id?: string
+          tags?: string[] | null
+          title?: string | null
+          workload_hours?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_templates_study_group_id_fkey"
+            columns: ["study_group_id"]
+            isOneToOne: false
+            referencedRelation: "study_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_waitlist: {
         Row: {
           created_at: string | null

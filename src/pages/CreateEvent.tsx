@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -19,9 +20,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate } from 'lucide-react';
 import { EVENT_AREAS, MAX_SUBCATEGORIES } from '@/lib/constants';
 import { SubcategorySelector } from '@/components/events/SubcategorySelector';
+import { TemplatePickerDialog, type EventTemplate } from '@/components/events/TemplatePickerDialog';
 
 const eventSchema = z.object({
   title: z.string().min(5, 'Título muito curto'),
@@ -50,10 +52,15 @@ type EventForm = z.infer<typeof eventSchema>;
 export default function CreateEvent() {
   const navigate = useNavigate();
   const { eventId } = useParams<{ eventId: string }>();
+  const [searchParams] = useSearchParams();
+  const templateIdFromUrl = searchParams.get('template');
   const { studyGroup } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [loadingEvent, setLoadingEvent] = useState(!!eventId);
+  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false);
+  const [templateName, setTemplateName] = useState('');
 
   const isEditMode = !!eventId;
 
@@ -117,6 +124,38 @@ export default function CreateEvent() {
     fetchEvent();
   }, [eventId, form, navigate, toast]);
 
+  const applyTemplate = (tpl: EventTemplate) => {
+    form.reset({
+      ...form.getValues(),
+      title: tpl.title || '',
+      description: tpl.description || '',
+      area: tpl.area || '',
+      tags: tpl.tags || [],
+      modality: (tpl.modality as 'online' | 'presencial' | 'hibrido') || 'online',
+      workload_hours: Number(tpl.workload_hours) || 2,
+      price: Number(tpl.price) || 0,
+      max_participants: tpl.max_participants || undefined,
+    });
+    toast({
+      title: 'Template aplicado',
+      description: `Os dados do template "${tpl.name}" foram carregados.`,
+    });
+  };
+
+  // Pre-load template from URL param
+  useEffect(() => {
+    if (!templateIdFromUrl || isEditMode) return;
+    (async () => {
+      const { data } = await (supabase as any)
+        .from('event_templates')
+        .select('*')
+        .eq('id', templateIdFromUrl)
+        .maybeSingle();
+      if (data) applyTemplate(data as EventTemplate);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templateIdFromUrl, isEditMode]);
+
   const onSubmit = async (data: EventForm, publish: boolean) => {
     if (!studyGroup && !isEditMode) return;
 
@@ -159,20 +198,46 @@ export default function CreateEvent() {
     setLoading(false);
 
     if (error) {
+      setLoading(false);
       toast({
         title: isEditMode ? 'Erro ao atualizar evento' : 'Erro ao criar evento',
         description: error.message,
         variant: 'destructive',
       });
-    } else {
-      toast({
-        title: publish ? 'Evento publicado!' : 'Rascunho salvo!',
-        description: publish
-          ? 'Seu evento já está disponível para inscrições.'
-          : 'Você pode editar e publicar depois.',
-      });
-      navigate('/grupo/dashboard');
+      return;
     }
+
+    // Save as template if checkbox is checked (only on create, not edit)
+    if (!isEditMode && saveAsTemplate && templateName.trim() && studyGroup) {
+      const { error: tplError } = await (supabase as any).from('event_templates').insert([{
+        study_group_id: studyGroup.id,
+        name: templateName.trim(),
+        title: data.title,
+        description: data.description,
+        area: data.area,
+        tags: data.tags,
+        modality: data.modality,
+        workload_hours: data.workload_hours,
+        price: data.price,
+        max_participants: data.max_participants || null,
+      }]);
+      if (tplError) {
+        toast({
+          title: 'Evento salvo, mas falha ao salvar template',
+          description: tplError.message,
+          variant: 'destructive',
+        });
+      }
+    }
+
+    setLoading(false);
+    toast({
+      title: publish ? 'Evento publicado!' : 'Rascunho salvo!',
+      description: publish
+        ? 'Seu evento já está disponível para inscrições.'
+        : 'Você pode editar e publicar depois.',
+    });
+    navigate('/grupo/dashboard');
   };
 
   // Clear subcategories when area changes
@@ -211,10 +276,21 @@ export default function CreateEvent() {
       </Button>
 
       <Card className="border-border/50">
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
           <CardTitle className="text-2xl font-display">
             {isEditMode ? 'Editar Evento' : 'Criar Novo Evento'}
           </CardTitle>
+          {!isEditMode && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowTemplatePicker(true)}
+            >
+              <BookTemplate className="h-4 w-4 mr-2" />
+              Usar Template
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           <form className="space-y-6">
@@ -426,6 +502,41 @@ export default function CreateEvent() {
               </p>
             </div>
 
+            {/* Save as template */}
+            {!isEditMode && (
+              <div className="rounded-lg border border-border/50 bg-muted/30 p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id="save-as-template"
+                    checked={saveAsTemplate}
+                    onCheckedChange={(v) => setSaveAsTemplate(!!v)}
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="save-as-template" className="cursor-pointer flex items-center gap-1.5">
+                      <BookTemplate className="h-4 w-4 text-primary" />
+                      Salvar este evento como template
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Reutilize esta configuração depois para criar eventos parecidos.
+                    </p>
+                  </div>
+                </div>
+                {saveAsTemplate && (
+                  <div className="space-y-1.5 pl-7">
+                    <Label htmlFor="template-name" className="text-sm">
+                      Nome do template *
+                    </Label>
+                    <Input
+                      id="template-name"
+                      placeholder="Ex: Workshop semanal de Cardiologia"
+                      value={templateName}
+                      onChange={(e) => setTemplateName(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Actions */}
             <div className="flex gap-4 pt-4">
               <Button
@@ -433,7 +544,7 @@ export default function CreateEvent() {
                 variant="outline"
                 className="flex-1"
                 onClick={form.handleSubmit((data) => onSubmit(data, false))}
-                disabled={loading}
+                disabled={loading || (saveAsTemplate && !templateName.trim())}
               >
                 Salvar Rascunho
               </Button>
@@ -441,7 +552,7 @@ export default function CreateEvent() {
                 type="button"
                 className="flex-1 gradient-primary"
                 onClick={form.handleSubmit((data) => onSubmit(data, true))}
-                disabled={loading}
+                disabled={loading || (saveAsTemplate && !templateName.trim())}
               >
                 {loading ? 'Salvando...' : isEditMode ? 'Salvar e Publicar' : 'Publicar Evento'}
               </Button>
@@ -449,6 +560,13 @@ export default function CreateEvent() {
           </form>
         </CardContent>
       </Card>
+
+      <TemplatePickerDialog
+        open={showTemplatePicker}
+        onOpenChange={setShowTemplatePicker}
+        studyGroupId={studyGroup?.id}
+        onSelect={applyTemplate}
+      />
     </div>
   );
 }
