@@ -276,10 +276,21 @@ export default function CreateEvent() {
       </Button>
 
       <Card className="border-border/50">
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
           <CardTitle className="text-2xl font-display">
             {isEditMode ? 'Editar Evento' : 'Criar Novo Evento'}
           </CardTitle>
+          {!isEditMode && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowTemplatePicker(true)}
+            >
+              <BookTemplate className="h-4 w-4 mr-2" />
+              Usar Template
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           <form className="space-y-6">
