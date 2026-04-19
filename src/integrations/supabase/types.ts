@@ -324,7 +324,9 @@ export type Database = {
           created_at: string
           email: string
           full_name: string
+          github_url: string | null
           id: string
+          linkedin_url: string | null
           main_course: string | null
           updated_at: string
           user_type: Database["public"]["Enums"]["user_type"]
@@ -334,7 +336,9 @@ export type Database = {
           created_at?: string
           email: string
           full_name: string
+          github_url?: string | null
           id: string
+          linkedin_url?: string | null
           main_course?: string | null
           updated_at?: string
           user_type?: Database["public"]["Enums"]["user_type"]
@@ -344,7 +348,9 @@ export type Database = {
           created_at?: string
           email?: string
           full_name?: string
+          github_url?: string | null
           id?: string
+          linkedin_url?: string | null
           main_course?: string | null
           updated_at?: string
           user_type?: Database["public"]["Enums"]["user_type"]

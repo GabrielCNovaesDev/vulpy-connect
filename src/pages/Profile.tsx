@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ArrowLeft, Camera, Save, User, Mail, Phone, MapPin, Briefcase, GraduationCap } from 'lucide-react';
+import { ArrowLeft, Camera, Save, User, Mail, Phone, MapPin, Briefcase, GraduationCap, Linkedin, Github } from 'lucide-react';
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -25,6 +25,8 @@ export default function Profile() {
     location: '',
     occupation: '',
     main_course: profile?.main_course || '',
+    linkedin_url: (profile as any)?.linkedin_url || '',
+    github_url: (profile as any)?.github_url || '',
   });
 
   const getInitials = (name: string) => {
@@ -120,7 +122,9 @@ export default function Profile() {
       .update({
         full_name: formData.full_name,
         main_course: formData.main_course,
-      })
+        linkedin_url: formData.linkedin_url || null,
+        github_url: formData.github_url || null,
+      } as any)
       .eq('id', user.id);
 
     setLoading(false);
@@ -269,6 +273,41 @@ export default function Profile() {
                     value={formData.location}
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                     placeholder="Cidade, Estado"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Redes Sociais */}
+            <div className="border-t pt-6">
+              <h3 className="font-semibold mb-4">Redes Sociais</h3>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="linkedin_url" className="flex items-center gap-2">
+                    <Linkedin className="h-4 w-4" />
+                    LinkedIn
+                  </Label>
+                  <Input
+                    id="linkedin_url"
+                    type="url"
+                    value={formData.linkedin_url}
+                    onChange={(e) => setFormData({ ...formData, linkedin_url: e.target.value })}
+                    placeholder="https://linkedin.com/in/seuperfil"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="github_url" className="flex items-center gap-2">
+                    <Github className="h-4 w-4" />
+                    GitHub
+                  </Label>
+                  <Input
+                    id="github_url"
+                    type="url"
+                    value={formData.github_url}
+                    onChange={(e) => setFormData({ ...formData, github_url: e.target.value })}
+                    placeholder="https://github.com/seuusuario"
                   />
                 </div>
               </div>

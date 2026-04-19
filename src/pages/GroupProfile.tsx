@@ -6,7 +6,7 @@ import { FollowButton } from '@/components/groups/FollowButton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Users, Calendar, Award, Heart } from 'lucide-react';
+import { Users, Calendar, Award, Heart, Linkedin, Github } from 'lucide-react';
 
 interface StudyGroup {
   id: string;
@@ -15,6 +15,12 @@ interface StudyGroup {
   logo_url: string | null;
   area: string;
   created_at: string;
+  owner_id: string;
+}
+
+interface OwnerProfile {
+  linkedin_url: string | null;
+  github_url: string | null;
 }
 
 interface Event {
@@ -38,6 +44,7 @@ interface Event {
 export default function GroupProfile() {
   const { groupId } = useParams<{ groupId: string }>();
   const [group, setGroup] = useState<StudyGroup | null>(null);
+  const [ownerSocial, setOwnerSocial] = useState<OwnerProfile | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({ totalEvents: 0, totalParticipants: 0, totalHours: 0, followers: 0 });
@@ -62,6 +69,15 @@ export default function GroupProfile() {
     }
 
     setGroup(groupData);
+
+    // Fetch owner's social links
+    const { data: ownerData } = await supabase
+      .from('profiles')
+      .select('linkedin_url, github_url' as any)
+      .eq('id', groupData.owner_id)
+      .maybeSingle();
+
+    if (ownerData) setOwnerSocial(ownerData as any);
 
     // Fetch events
     const { data: eventsData } = await supabase
@@ -179,7 +195,7 @@ export default function GroupProfile() {
               {group.description && (
                 <p className="text-white/80 max-w-2xl mb-3">{group.description}</p>
               )}
-              <div className="flex items-center gap-3 justify-center md:justify-start">
+              <div className="flex items-center gap-3 justify-center md:justify-start flex-wrap">
                 <Badge className="bg-white/20 text-white hover:bg-white/30">
                   {group.area}
                 </Badge>
@@ -187,6 +203,30 @@ export default function GroupProfile() {
                   <Heart className="h-4 w-4" />
                   {stats.followers} seguidores
                 </span>
+                {ownerSocial?.linkedin_url && (
+                  <a
+                    href={ownerSocial.linkedin_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-white/80 hover:text-white text-sm transition-colors"
+                    aria-label="LinkedIn do responsável"
+                  >
+                    <Linkedin className="h-4 w-4" />
+                    LinkedIn
+                  </a>
+                )}
+                {ownerSocial?.github_url && (
+                  <a
+                    href={ownerSocial.github_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-white/80 hover:text-white text-sm transition-colors"
+                    aria-label="GitHub do responsável"
+                  >
+                    <Github className="h-4 w-4" />
+                    GitHub
+                  </a>
+                )}
               </div>
             </div>
             <FollowButton groupId={group.id} onFollowChange={handleFollowChange} />
