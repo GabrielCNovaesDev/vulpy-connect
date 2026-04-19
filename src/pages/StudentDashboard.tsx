@@ -53,6 +53,19 @@ interface EventRatingData {
   comment: string | null;
 }
 
+interface WaitlistItem {
+  id: string;
+  position: number;
+  created_at: string;
+  events: {
+    id: string;
+    title: string;
+    event_date: string;
+    workload_hours: number;
+    study_groups: { name: string };
+  };
+}
+
 export default function StudentDashboard() {
   const { user, profile } = useAuth();
   const { toast } = useToast();
