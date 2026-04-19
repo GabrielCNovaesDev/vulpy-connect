@@ -445,6 +445,13 @@ export default function GroupDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <WaitlistDialog
+        open={!!waitlistDialogEvent}
+        onOpenChange={(open) => !open && setWaitlistDialogEvent(null)}
+        eventId={waitlistDialogEvent?.id || null}
+        eventTitle={waitlistDialogEvent?.title}
+      />
     </div>
   );
 }
