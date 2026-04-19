@@ -18,7 +18,10 @@ import ValidateCertificate from "./pages/ValidateCertificate";
 import GroupProfile from "./pages/GroupProfile";
 import Profile from "./pages/Profile";
 import CheckIn from "./pages/CheckIn";
+import Achievements from "./pages/Achievements";
+import Ranking from "./pages/Ranking";
 import NotFound from "./pages/NotFound";
+import { XPNotification } from "@/components/gamification/XPNotification";
 
 const queryClient = new QueryClient();
 
@@ -28,6 +31,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <XPNotification />
         <BrowserRouter>
           <Routes>
             <Route element={<MainLayout />}>
@@ -44,6 +48,8 @@ const App = () => (
               <Route path="/grupo/:groupId" element={<GroupProfile />} />
               <Route path="/perfil" element={<Profile />} />
               <Route path="/check-in/:eventId" element={<CheckIn />} />
+              <Route path="/conquistas" element={<Achievements />} />
+              <Route path="/ranking" element={<Ranking />} />
             </Route>
             <Route path="/auth" element={<Auth />} />
             <Route path="/validar" element={<ValidateCertificate />} />
