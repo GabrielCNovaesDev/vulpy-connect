@@ -10,12 +10,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, Award } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Award, Trophy, Sparkles } from 'lucide-react';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { useUserXP } from '@/hooks/useUserXP';
 
 export function Header() {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const { xp } = useUserXP();
 
   const handleSignOut = async () => {
     await signOut();
@@ -69,13 +71,19 @@ export function Header() {
               <NotificationBell />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                    <Avatar className="h-10 w-10 border-2 border-primary/20">
+                  <Button variant="ghost" className="relative h-10 px-2 rounded-full flex items-center gap-2">
+                    <Avatar className="h-9 w-9 border-2 border-primary/20">
                       <AvatarImage src={profile.avatar_url || undefined} />
                       <AvatarFallback className="bg-primary text-primary-foreground font-medium">
                         {getInitials(profile.full_name)}
                       </AvatarFallback>
                     </Avatar>
+                    {profile.user_type === 'student' && (
+                      <span className="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
+                        <Sparkles className="h-3 w-3 text-primary" />
+                        <span className="text-xs font-bold text-primary">Nv {xp.level}</span>
+                      </span>
+                    )}
                   </Button>
                 </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56" align="end">
@@ -93,6 +101,14 @@ export function Header() {
                     <DropdownMenuItem onClick={() => navigate('/dashboard/certificados')}>
                       <Award className="mr-2 h-4 w-4" />
                       Meus Certificados
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/conquistas')}>
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      Conquistas
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/ranking')}>
+                      <Trophy className="mr-2 h-4 w-4" />
+                      Ranking
                     </DropdownMenuItem>
                   </>
                 ) : (
