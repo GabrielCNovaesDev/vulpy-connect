@@ -22,6 +22,7 @@ import {
   GraduationCap,
   UserX,
   ShieldCheck,
+  Flame,
 } from 'lucide-react';
 
 interface PortfolioProfile {
@@ -68,7 +69,7 @@ const courseLabel = (id?: string | null) =>
 export default function StudentPortfolio() {
   const { userId } = useParams<{ userId: string }>();
   const [profile, setProfile] = useState<PortfolioProfile | null>(null);
-  const [xpData, setXpData] = useState<{ total_xp: number; level: number } | null>(null);
+  const [xpData, setXpData] = useState<{ total_xp: number; level: number; current_streak: number } | null>(null);
   const [certificates, setCertificates] = useState<PortfolioCertificate[]>([]);
   const [achievements, setAchievements] = useState<PortfolioAchievement[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,7 +101,7 @@ export default function StudentPortfolio() {
     const [{ data: xp }, { data: certs }, { data: achs }] = await Promise.all([
       supabase
         .from('user_xp')
-        .select('total_xp, level')
+        .select('total_xp, level, current_streak' as any)
         .eq('user_id', uid)
         .maybeSingle(),
       supabase
@@ -118,7 +119,7 @@ export default function StudentPortfolio() {
         .order('earned_at', { ascending: false }),
     ]);
 
-    setXpData(xp || { total_xp: 0, level: 1 });
+    setXpData((xp as any) || { total_xp: 0, level: 1, current_streak: 0 });
     setCertificates((certs as any) || []);
     setAchievements((achs as any) || []);
     setLoading(false);
@@ -225,7 +226,7 @@ export default function StudentPortfolio() {
       </Card>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 md:gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
         <Card className="border-border/50">
           <CardContent className="p-4 md:p-6 text-center">
             <Award className="h-6 w-6 text-success mx-auto mb-1" />
@@ -245,6 +246,15 @@ export default function StudentPortfolio() {
             <Sparkles className="h-6 w-6 text-primary mx-auto mb-1" />
             <p className="text-2xl md:text-3xl font-bold">{achievements.length}</p>
             <p className="text-xs md:text-sm text-muted-foreground">Conquistas</p>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50">
+          <CardContent className="p-4 md:p-6 text-center">
+            <Flame className={`h-6 w-6 text-amber-500 mx-auto mb-1 ${(xpData?.current_streak || 0) > 0 ? 'fill-amber-500' : ''}`} />
+            <p className="text-2xl md:text-3xl font-bold">{xpData?.current_streak || 0}</p>
+            <p className="text-xs md:text-sm text-muted-foreground">
+              {(xpData?.current_streak || 0) === 1 ? 'semana de streak' : 'semanas de streak'}
+            </p>
           </CardContent>
         </Card>
       </div>

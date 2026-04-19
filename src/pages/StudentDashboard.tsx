@@ -12,7 +12,7 @@ import { XPProgressBar } from '@/components/gamification/XPProgressBar';
 import { useUserXP } from '@/hooks/useUserXP';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkles, Hourglass, X } from 'lucide-react';
+import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkles, Hourglass, X, Flame } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface Registration {
@@ -246,7 +246,7 @@ export default function StudentDashboard() {
       </Card>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <Card className="border-border/50">
           <CardContent className="p-6 flex items-center gap-4">
             <div className="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center">
@@ -281,6 +281,43 @@ export default function StudentDashboard() {
                 {certificates.reduce((acc, cert) => acc + (cert.events?.workload_hours || 0), 0)}h
               </p>
               <p className="text-sm text-muted-foreground">Horas certificadas</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/50 relative overflow-hidden">
+          <CardContent className="p-6 flex items-center gap-4">
+            <div className="w-14 h-14 bg-amber-500/10 rounded-xl flex items-center justify-center shrink-0">
+              <Flame className={`h-7 w-7 text-amber-500 ${xp.current_streak > 0 ? 'fill-amber-500' : ''}`} />
+            </div>
+            <div className="min-w-0">
+              {xp.current_streak > 0 ? (
+                <>
+                  <div className="flex items-center gap-2">
+                    <p className="text-3xl font-bold">{xp.current_streak}</p>
+                    {xp.current_streak >= 4 && (
+                      <Badge className="bg-amber-500 text-white border-0 text-[10px] px-1.5 py-0">
+                        Em chamas! 🔥
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {xp.current_streak === 1 ? 'semana consecutiva' : 'semanas consecutivas'}
+                  </p>
+                  {xp.longest_streak > 0 && (
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Recorde: {xp.longest_streak} {xp.longest_streak === 1 ? 'semana' : 'semanas'}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="text-3xl font-bold">0</p>
+                  <p className="text-xs text-muted-foreground leading-tight">
+                    Participe de um evento essa semana para começar!
+                  </p>
+                </>
+              )}
             </div>
           </CardContent>
         </Card>
