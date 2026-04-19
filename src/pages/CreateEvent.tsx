@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -19,9 +20,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate } from 'lucide-react';
 import { EVENT_AREAS, MAX_SUBCATEGORIES } from '@/lib/constants';
 import { SubcategorySelector } from '@/components/events/SubcategorySelector';
+import { TemplatePickerDialog, type EventTemplate } from '@/components/events/TemplatePickerDialog';
 
 const eventSchema = z.object({
   title: z.string().min(5, 'Título muito curto'),
@@ -50,10 +52,15 @@ type EventForm = z.infer<typeof eventSchema>;
 export default function CreateEvent() {
   const navigate = useNavigate();
   const { eventId } = useParams<{ eventId: string }>();
+  const [searchParams] = useSearchParams();
+  const templateIdFromUrl = searchParams.get('template');
   const { studyGroup } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [loadingEvent, setLoadingEvent] = useState(!!eventId);
+  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false);
+  const [templateName, setTemplateName] = useState('');
 
   const isEditMode = !!eventId;
 
@@ -116,6 +123,38 @@ export default function CreateEvent() {
 
     fetchEvent();
   }, [eventId, form, navigate, toast]);
+
+  const applyTemplate = (tpl: EventTemplate) => {
+    form.reset({
+      ...form.getValues(),
+      title: tpl.title || '',
+      description: tpl.description || '',
+      area: tpl.area || '',
+      tags: tpl.tags || [],
+      modality: (tpl.modality as 'online' | 'presencial' | 'hibrido') || 'online',
+      workload_hours: Number(tpl.workload_hours) || 2,
+      price: Number(tpl.price) || 0,
+      max_participants: tpl.max_participants || undefined,
+    });
+    toast({
+      title: 'Template aplicado',
+      description: `Os dados do template "${tpl.name}" foram carregados.`,
+    });
+  };
+
+  // Pre-load template from URL param
+  useEffect(() => {
+    if (!templateIdFromUrl || isEditMode) return;
+    (async () => {
+      const { data } = await (supabase as any)
+        .from('event_templates')
+        .select('*')
+        .eq('id', templateIdFromUrl)
+        .maybeSingle();
+      if (data) applyTemplate(data as EventTemplate);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templateIdFromUrl, isEditMode]);
 
   const onSubmit = async (data: EventForm, publish: boolean) => {
     if (!studyGroup && !isEditMode) return;
