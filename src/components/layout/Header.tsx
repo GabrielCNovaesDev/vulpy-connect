@@ -40,26 +40,28 @@ export function Header() {
           <Logo size="sm" />
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6">
-          <Link 
-            to="/eventos" 
-            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        <nav className="hidden md:flex items-center gap-1">
+          <Link
+            to="/eventos"
+            className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
           >
             Descobrir Eventos
           </Link>
           {user && profile?.user_type === 'student' && (
-            <Link 
-              to="/dashboard" 
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
             >
+              <LayoutDashboard className="h-4 w-4" />
               Meu Dashboard
             </Link>
           )}
           {user && profile?.user_type === 'study_group' && (
-            <Link 
-              to="/grupo/dashboard" 
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            <Link
+              to="/grupo/dashboard"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
             >
+              <LayoutDashboard className="h-4 w-4" />
               Painel do Grupo
             </Link>
           )}
