@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Search, LayoutDashboard, Award, User } from 'lucide-react';
+import { Home, Search, LayoutDashboard, Award, User, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -10,14 +10,15 @@ export function MobileNav() {
   const studentItems = [
     { href: '/', icon: Home, label: 'Início' },
     { href: '/eventos', icon: Search, label: 'Eventos' },
+    { href: '/grupos', icon: Users, label: 'Grupos' },
     { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-    { href: '/dashboard/certificados', icon: Award, label: 'Certificados' },
     { href: '/perfil', icon: User, label: 'Perfil' },
   ];
 
   const groupItems = [
     { href: '/', icon: Home, label: 'Início' },
     { href: '/eventos', icon: Search, label: 'Eventos' },
+    { href: '/grupos', icon: Users, label: 'Grupos' },
     { href: '/grupo/dashboard', icon: LayoutDashboard, label: 'Painel' },
     { href: '/perfil', icon: User, label: 'Perfil' },
   ];
@@ -25,6 +26,7 @@ export function MobileNav() {
   const publicItems = [
     { href: '/', icon: Home, label: 'Início' },
     { href: '/eventos', icon: Search, label: 'Eventos' },
+    { href: '/grupos', icon: Users, label: 'Grupos' },
     { href: '/auth', icon: User, label: 'Entrar' },
   ];
 

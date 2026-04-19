@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, Award, Trophy, Sparkles } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Award, Trophy, Sparkles, Users } from 'lucide-react';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useUserXP } from '@/hooks/useUserXP';
 
@@ -46,6 +46,13 @@ export function Header() {
             className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
           >
             Descobrir Eventos
+          </Link>
+          <Link
+            to="/grupos"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+          >
+            <Users className="h-4 w-4" />
+            Explorar Grupos
           </Link>
           {user && profile?.user_type === 'student' && (
             <Link

@@ -20,6 +20,7 @@ import Profile from "./pages/Profile";
 import CheckIn from "./pages/CheckIn";
 import Achievements from "./pages/Achievements";
 import Ranking from "./pages/Ranking";
+import ExploreGroups from "./pages/ExploreGroups";
 import NotFound from "./pages/NotFound";
 import { XPNotification } from "@/components/gamification/XPNotification";
 
@@ -37,6 +38,7 @@ const App = () => (
             <Route element={<MainLayout />}>
               <Route path="/" element={<Index />} />
               <Route path="/eventos" element={<Events />} />
+              <Route path="/grupos" element={<ExploreGroups />} />
               <Route path="/evento/:id" element={<EventDetails />} />
               <Route path="/dashboard" element={<StudentDashboard />} />
               <Route path="/dashboard/certificados" element={<StudentDashboard />} />
