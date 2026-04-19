@@ -12,7 +12,8 @@ import { XPProgressBar } from '@/components/gamification/XPProgressBar';
 import { useUserXP } from '@/hooks/useUserXP';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkles } from 'lucide-react';
+import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkles, Hourglass, X } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface Registration {
   id: string;
@@ -52,12 +53,27 @@ interface EventRatingData {
   comment: string | null;
 }
 
+interface WaitlistItem {
+  id: string;
+  position: number;
+  created_at: string;
+  events: {
+    id: string;
+    title: string;
+    event_date: string;
+    workload_hours: number;
+    study_groups: { name: string };
+  };
+}
+
 export default function StudentDashboard() {
   const { user, profile } = useAuth();
+  const { toast } = useToast();
   const { xp, progress } = useUserXP();
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [ratings, setRatings] = useState<Record<string, EventRatingData>>({});
+  const [waitlist, setWaitlist] = useState<WaitlistItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [ratingEventId, setRatingEventId] = useState<string | null>(null);
 
@@ -128,7 +144,36 @@ export default function StudentDashboard() {
       setRatings(ratingsMap);
     }
 
+    // Fetch waitlist entries
+    const { data: waitlistData } = await supabase
+      .from('event_waitlist')
+      .select('id, position, created_at, events(id, title, event_date, workload_hours, study_groups(name))')
+      .eq('user_id', user!.id)
+      .order('position', { ascending: true });
+
+    if (waitlistData) {
+      setWaitlist(waitlistData as any);
+    }
+
     setLoading(false);
+  };
+
+  const handleLeaveWaitlist = async (waitlistId: string) => {
+    const { error } = await supabase
+      .from('event_waitlist')
+      .delete()
+      .eq('id', waitlistId);
+
+    if (error) {
+      toast({
+        title: 'Erro ao sair da fila',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      setWaitlist((prev) => prev.filter((w) => w.id !== waitlistId));
+      toast({ title: 'Você saiu da lista de espera.' });
+    }
   };
 
   const upcomingEvents = registrations.filter(
@@ -155,13 +200,23 @@ export default function StudentDashboard() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-display font-bold mb-2">
-          Olá, {profile?.full_name?.split(' ')[0]}! 👋
-        </h1>
-        <p className="text-muted-foreground">
-          Acompanhe seus eventos e certificados
-        </p>
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-display font-bold mb-2">
+            Olá, {profile?.full_name?.split(' ')[0]}! 👋
+          </h1>
+          <p className="text-muted-foreground">
+            Acompanhe seus eventos e certificados
+          </p>
+        </div>
+        {user && (
+          <Button variant="outline" asChild>
+            <Link to={`/aluno/${user.id}`}>
+              <ExternalLink className="h-4 w-4 mr-2" />
+              Ver meu portfólio público
+            </Link>
+          </Button>
+        )}
       </div>
 
       {/* XP Progress */}
@@ -230,6 +285,56 @@ export default function StudentDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Waitlist (only events where user is NOT registered) */}
+      {(() => {
+        const registeredEventIds = new Set(registrations.map((r) => r.events.id));
+        const pendingWaitlist = waitlist.filter((w) => !registeredEventIds.has(w.events.id));
+        if (pendingWaitlist.length === 0) return null;
+        return (
+          <Card className="mb-8 border-border/50 bg-gradient-to-br from-primary/5 to-transparent">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Hourglass className="h-5 w-5 text-primary" />
+                Lista de Espera ({pendingWaitlist.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {pendingWaitlist.map((w) => (
+                <div
+                  key={w.id}
+                  className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-card"
+                >
+                  <Badge variant="outline" className="border-primary/40 text-primary shrink-0">
+                    #{w.position}
+                  </Badge>
+                  <div className="flex-1 min-w-0">
+                    <Link
+                      to={`/evento/${w.events.id}`}
+                      className="font-semibold hover:underline truncate block"
+                    >
+                      {w.events.title}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      {w.events.study_groups.name} •{' '}
+                      {format(new Date(w.events.event_date), "dd/MM/yyyy", { locale: ptBR })}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleLeaveWaitlist(w.id)}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Sair
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       <Tabs defaultValue="upcoming" className="space-y-6">
         <TabsList>

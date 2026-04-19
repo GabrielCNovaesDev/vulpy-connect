@@ -18,8 +18,9 @@ import {
 } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3 } from 'lucide-react';
+import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass } from 'lucide-react';
 import { GroupAnalytics } from '@/components/groups/GroupAnalytics';
+import { WaitlistDialog } from '@/components/events/WaitlistDialog';
 
 interface Event {
   id: string;
@@ -29,8 +30,10 @@ interface Event {
   price: number;
   workload_hours: number;
   modality: string;
+  max_participants: number | null;
   cover_image_url: string | null;
   registrations_count?: number;
+  waitlist_count?: number;
 }
 
 export default function GroupDashboard() {
@@ -42,6 +45,7 @@ export default function GroupDashboard() {
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [waitlistDialogEvent, setWaitlistDialogEvent] = useState<Event | null>(null);
 
   useEffect(() => {
     if (studyGroup) {
@@ -59,14 +63,24 @@ export default function GroupDashboard() {
       .order('event_date', { ascending: false });
 
     if (!error && data) {
-      // Get registration counts
+      // Get registration & waitlist counts
       const eventsWithCounts = await Promise.all(
         data.map(async (event) => {
-          const { count } = await supabase
-            .from('event_registrations')
-            .select('*', { count: 'exact', head: true })
-            .eq('event_id', event.id);
-          return { ...event, registrations_count: count || 0 };
+          const [{ count: regCount }, { count: wlCount }] = await Promise.all([
+            supabase
+              .from('event_registrations')
+              .select('*', { count: 'exact', head: true })
+              .eq('event_id', event.id),
+            supabase
+              .from('event_waitlist')
+              .select('*', { count: 'exact', head: true })
+              .eq('event_id', event.id),
+          ]);
+          return {
+            ...event,
+            registrations_count: regCount || 0,
+            waitlist_count: wlCount || 0,
+          };
         })
       );
       setEvents(eventsWithCounts);
@@ -247,28 +261,46 @@ export default function GroupDashboard() {
                   <CardContent className="p-4">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
+                        <div className="flex items-center gap-3 mb-2 flex-wrap">
                           <h3 className="font-semibold text-lg">{event.title}</h3>
                           {getStatusBadge(event.status)}
+                          {event.max_participants &&
+                            (event.registrations_count || 0) >= event.max_participants && (
+                              <Badge variant="outline" className="border-primary/40 text-primary">
+                                <Hourglass className="h-3 w-3 mr-1" />
+                                Lotado — {event.waitlist_count || 0} na fila
+                              </Badge>
+                            )}
                         </div>
-                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
                           <span className="flex items-center gap-1">
                             <Calendar className="h-4 w-4" />
                             {format(new Date(event.event_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                           </span>
                           <span className="flex items-center gap-1">
                             <Users className="h-4 w-4" />
-                            {event.registrations_count} inscritos
+                            {event.registrations_count}
+                            {event.max_participants ? ` / ${event.max_participants}` : ''} inscritos
                           </span>
                         </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 flex-wrap">
                         <Button variant="outline" size="sm" asChild>
                           <Link to={`/grupo/evento/${event.id}/inscritos`}>
                             <Eye className="h-4 w-4 mr-1" />
                             Ver Inscritos
                           </Link>
                         </Button>
+                        {(event.waitlist_count || 0) > 0 && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setWaitlistDialogEvent(event)}
+                          >
+                            <Hourglass className="h-4 w-4 mr-1" />
+                            Ver Fila ({event.waitlist_count})
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           className="bg-success hover:bg-success/90"
@@ -413,6 +445,13 @@ export default function GroupDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <WaitlistDialog
+        open={!!waitlistDialogEvent}
+        onOpenChange={(open) => !open && setWaitlistDialogEvent(null)}
+        eventId={waitlistDialogEvent?.id || null}
+        eventTitle={waitlistDialogEvent?.title}
+      />
     </div>
   );
 }

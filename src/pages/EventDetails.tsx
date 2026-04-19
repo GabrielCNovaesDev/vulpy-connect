@@ -28,6 +28,7 @@ import {
   CheckCircle2,
   CreditCard,
   Share2,
+  Hourglass,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LinkedInShareButton } from '@/components/social/LinkedInShareButton';
@@ -67,11 +68,14 @@ export default function EventDetails() {
   const [registrationCount, setRegistrationCount] = useState(0);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [waitlistPosition, setWaitlistPosition] = useState<number | null>(null);
+  const [waitlistCount, setWaitlistCount] = useState(0);
 
   useEffect(() => {
     if (id) {
       fetchEvent();
       checkRegistration();
+      checkWaitlist();
     }
   }, [id, user]);
 
@@ -115,6 +119,71 @@ export default function EventDetails() {
       .single();
 
     setIsRegistered(!!data);
+  };
+
+  const checkWaitlist = async () => {
+    if (!id) return;
+
+    // Count total in waitlist for this event
+    const { count } = await supabase
+      .from('event_waitlist')
+      .select('*', { count: 'exact', head: true })
+      .eq('event_id', id);
+    setWaitlistCount(count || 0);
+
+    // Get user's own position if logged in
+    if (user) {
+      const { data } = await supabase
+        .from('event_waitlist')
+        .select('position')
+        .eq('event_id', id)
+        .eq('user_id', user.id)
+        .maybeSingle();
+      setWaitlistPosition(data?.position ?? null);
+    }
+  };
+
+  const handleJoinWaitlist = async () => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    if (!id) return;
+
+    setProcessing(true);
+
+    // Get current count to compute next position
+    const { count } = await supabase
+      .from('event_waitlist')
+      .select('*', { count: 'exact', head: true })
+      .eq('event_id', id);
+
+    const nextPosition = (count || 0) + 1;
+
+    const { error } = await supabase
+      .from('event_waitlist')
+      .insert({
+        event_id: id,
+        user_id: user.id,
+        position: nextPosition,
+      });
+
+    setProcessing(false);
+
+    if (error) {
+      toast({
+        title: 'Não foi possível entrar na fila',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      setWaitlistPosition(nextPosition);
+      setWaitlistCount(nextPosition);
+      toast({
+        title: 'Você entrou na lista de espera!',
+        description: `Posição #${nextPosition}. Avisaremos se uma vaga abrir.`,
+      });
+    }
   };
 
   const handleRegister = async () => {
@@ -362,6 +431,33 @@ export default function EventDetails() {
                       <Button className="w-full h-12" disabled>
                         Evento encerrado
                       </Button>
+                    ) : event.max_participants && registrationCount >= event.max_participants ? (
+                      <div className="space-y-2">
+                        {waitlistPosition ? (
+                          <>
+                            <Badge className="w-full justify-center py-2 bg-primary/10 text-primary border-primary/20" variant="outline">
+                              <Hourglass className="h-4 w-4 mr-2" />
+                              Você está na fila — posição #{waitlistPosition}
+                            </Badge>
+                            <p className="text-xs text-muted-foreground text-center">
+                              Avisaremos por notificação se uma vaga abrir.
+                            </p>
+                          </>
+                        ) : (
+                          <Button
+                            className="w-full h-12"
+                            variant="outline"
+                            onClick={handleJoinWaitlist}
+                            disabled={processing}
+                          >
+                            <Hourglass className="h-5 w-5 mr-2" />
+                            {processing ? 'Entrando...' : 'Entrar na Lista de Espera'}
+                          </Button>
+                        )}
+                        <p className="text-xs text-muted-foreground text-center">
+                          {waitlistCount} {waitlistCount === 1 ? 'pessoa' : 'pessoas'} na fila de espera
+                        </p>
+                      </div>
                     ) : (
                       <Button
                         className="w-full h-12 gradient-primary font-semibold"
