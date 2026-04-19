@@ -261,28 +261,46 @@ export default function GroupDashboard() {
                   <CardContent className="p-4">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
+                        <div className="flex items-center gap-3 mb-2 flex-wrap">
                           <h3 className="font-semibold text-lg">{event.title}</h3>
                           {getStatusBadge(event.status)}
+                          {event.max_participants &&
+                            (event.registrations_count || 0) >= event.max_participants && (
+                              <Badge variant="outline" className="border-primary/40 text-primary">
+                                <Hourglass className="h-3 w-3 mr-1" />
+                                Lotado — {event.waitlist_count || 0} na fila
+                              </Badge>
+                            )}
                         </div>
-                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
                           <span className="flex items-center gap-1">
                             <Calendar className="h-4 w-4" />
                             {format(new Date(event.event_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                           </span>
                           <span className="flex items-center gap-1">
                             <Users className="h-4 w-4" />
-                            {event.registrations_count} inscritos
+                            {event.registrations_count}
+                            {event.max_participants ? ` / ${event.max_participants}` : ''} inscritos
                           </span>
                         </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 flex-wrap">
                         <Button variant="outline" size="sm" asChild>
                           <Link to={`/grupo/evento/${event.id}/inscritos`}>
                             <Eye className="h-4 w-4 mr-1" />
                             Ver Inscritos
                           </Link>
                         </Button>
+                        {(event.waitlist_count || 0) > 0 && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setWaitlistDialogEvent(event)}
+                          >
+                            <Hourglass className="h-4 w-4 mr-1" />
+                            Ver Fila ({event.waitlist_count})
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           className="bg-success hover:bg-success/90"
