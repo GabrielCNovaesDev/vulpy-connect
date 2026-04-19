@@ -502,6 +502,41 @@ export default function CreateEvent() {
               </p>
             </div>
 
+            {/* Save as template */}
+            {!isEditMode && (
+              <div className="rounded-lg border border-border/50 bg-muted/30 p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id="save-as-template"
+                    checked={saveAsTemplate}
+                    onCheckedChange={(v) => setSaveAsTemplate(!!v)}
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="save-as-template" className="cursor-pointer flex items-center gap-1.5">
+                      <BookTemplate className="h-4 w-4 text-primary" />
+                      Salvar este evento como template
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Reutilize esta configuração depois para criar eventos parecidos.
+                    </p>
+                  </div>
+                </div>
+                {saveAsTemplate && (
+                  <div className="space-y-1.5 pl-7">
+                    <Label htmlFor="template-name" className="text-sm">
+                      Nome do template *
+                    </Label>
+                    <Input
+                      id="template-name"
+                      placeholder="Ex: Workshop semanal de Cardiologia"
+                      value={templateName}
+                      onChange={(e) => setTemplateName(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Actions */}
             <div className="flex gap-4 pt-4">
               <Button
@@ -509,7 +544,7 @@ export default function CreateEvent() {
                 variant="outline"
                 className="flex-1"
                 onClick={form.handleSubmit((data) => onSubmit(data, false))}
-                disabled={loading}
+                disabled={loading || (saveAsTemplate && !templateName.trim())}
               >
                 Salvar Rascunho
               </Button>
@@ -517,7 +552,7 @@ export default function CreateEvent() {
                 type="button"
                 className="flex-1 gradient-primary"
                 onClick={form.handleSubmit((data) => onSubmit(data, true))}
-                disabled={loading}
+                disabled={loading || (saveAsTemplate && !templateName.trim())}
               >
                 {loading ? 'Salvando...' : isEditMode ? 'Salvar e Publicar' : 'Publicar Evento'}
               </Button>
@@ -525,6 +560,13 @@ export default function CreateEvent() {
           </form>
         </CardContent>
       </Card>
+
+      <TemplatePickerDialog
+        open={showTemplatePicker}
+        onOpenChange={setShowTemplatePicker}
+        studyGroupId={studyGroup?.id}
+        onSelect={applyTemplate}
+      />
     </div>
   );
 }
