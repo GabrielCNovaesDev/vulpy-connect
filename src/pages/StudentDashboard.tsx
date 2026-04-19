@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EventRating } from '@/components/events/EventRating';
+import { XPProgressBar } from '@/components/gamification/XPProgressBar';
+import { useUserXP } from '@/hooks/useUserXP';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star } from 'lucide-react';
+import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkles } from 'lucide-react';
 
 interface Registration {
   id: string;
@@ -52,6 +54,7 @@ interface EventRatingData {
 
 export default function StudentDashboard() {
   const { user, profile } = useAuth();
+  const { xp, progress } = useUserXP();
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [ratings, setRatings] = useState<Record<string, EventRatingData>>({});
@@ -160,6 +163,32 @@ export default function StudentDashboard() {
           Acompanhe seus eventos e certificados
         </p>
       </div>
+
+      {/* XP Progress */}
+      <Card className="mb-6 border-border/50 bg-gradient-to-br from-primary/5 to-success/5">
+        <CardContent className="p-6 grid md:grid-cols-[1fr_auto] gap-4 items-center">
+          <XPProgressBar
+            totalXp={xp.total_xp}
+            level={xp.level}
+            percent={progress.percent}
+            xpToNextLevel={progress.xpToNextLevel}
+            xpInLevel={progress.xpInLevel}
+            xpNeededForLevel={progress.xpNeededForLevel}
+          />
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/conquistas">
+                <Sparkles className="h-4 w-4 mr-1" /> Conquistas
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/ranking">
+                <Trophy className="h-4 w-4 mr-1" /> Ranking
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
