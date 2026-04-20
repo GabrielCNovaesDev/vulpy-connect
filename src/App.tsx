@@ -22,6 +22,7 @@ import Achievements from "./pages/Achievements";
 import Ranking from "./pages/Ranking";
 import ExploreGroups from "./pages/ExploreGroups";
 import StudentPortfolio from "./pages/StudentPortfolio";
+import Unsubscribe from "./pages/Unsubscribe";
 import NotFound from "./pages/NotFound";
 import { XPNotification } from "@/components/gamification/XPNotification";
 
@@ -57,6 +58,7 @@ const App = () => (
             </Route>
             <Route path="/auth" element={<Auth />} />
             <Route path="/validar" element={<ValidateCertificate />} />
+            <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

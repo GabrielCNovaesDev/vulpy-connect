@@ -123,7 +123,41 @@ export default function GroupDashboard() {
         user_id: reg.user_id,
       }));
 
-      await supabase.from('certificates').insert(certificates);
+      const { data: insertedCerts } = await supabase
+        .from('certificates')
+        .insert(certificates)
+        .select('id, user_id');
+
+      // Send "certificate ready" email to each participant
+      if (insertedCerts && insertedCerts.length > 0) {
+        const userIds = insertedCerts.map((c) => c.user_id);
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, full_name, email')
+          .in('id', userIds);
+
+        const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+        await Promise.allSettled(
+          insertedCerts.map((cert) => {
+            const profile = profileMap.get(cert.user_id);
+            if (!profile?.email) return Promise.resolve();
+            return supabase.functions.invoke('send-transactional-email', {
+              body: {
+                templateName: 'certificate-ready',
+                recipientEmail: profile.email,
+                idempotencyKey: `cert-ready-${cert.id}`,
+                templateData: {
+                  userName: profile.full_name,
+                  eventTitle: selectedEvent.title,
+                  workloadHours: selectedEvent.workload_hours,
+                  certificateUrl: `${window.location.origin}/certificado/${cert.id}`,
+                },
+              },
+            });
+          }),
+        );
+      }
     }
 
     toast({
