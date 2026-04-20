@@ -239,6 +239,29 @@ export default function EventDetails() {
         title: 'Inscrição confirmada!',
         description: 'Você está inscrito neste evento.',
       });
+
+      // Fire-and-forget: send registration confirmation email
+      const formattedDate = format(new Date(event.event_date), "dd/MM/yyyy 'às' HH'h'mm", { locale: ptBR });
+      const modalityLabel =
+        event.modality === 'presencial' ? 'Presencial'
+        : event.modality === 'online' ? 'Online'
+        : event.modality === 'hibrido' ? 'Híbrido'
+        : event.modality;
+      supabase.functions.invoke('send-transactional-email', {
+        body: {
+          templateName: 'event-registration-confirmed',
+          recipientEmail: user.email,
+          idempotencyKey: `registration-confirm-${event.id}-${user.id}`,
+          templateData: {
+            userName: user.user_metadata?.full_name,
+            eventTitle: event.title,
+            eventDate: formattedDate,
+            eventLocation: event.location,
+            eventModality: modalityLabel,
+            eventUrl: `${window.location.origin}/evento/${event.id}`,
+          },
+        },
+      }).catch((err) => console.error('Failed to enqueue registration email', err));
     }
   };
 
