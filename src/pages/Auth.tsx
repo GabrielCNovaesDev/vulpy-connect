@@ -14,7 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { COURSES, EVENT_AREAS, UserType } from '@/lib/constants';
-import { GraduationCap, Users } from 'lucide-react';
+import { GraduationCap, Users, Gift } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+
+const REFERRAL_STORAGE_KEY = 'vulpy_pending_referral';
 
 const loginSchema = z.object({
   email: z.string().email('Email inválido'),
@@ -37,9 +40,26 @@ export default function Auth() {
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'login');
   const [loading, setLoading] = useState(false);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
   const { signIn, signUp, user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  // Capture ?ref=CODE on mount and persist
+  useEffect(() => {
+    const refFromUrl = searchParams.get('ref');
+    if (refFromUrl) {
+      const cleaned = refFromUrl.trim().toLowerCase().slice(0, 32);
+      if (cleaned) {
+        sessionStorage.setItem(REFERRAL_STORAGE_KEY, cleaned);
+        setReferralCode(cleaned);
+        setActiveTab('signup');
+        return;
+      }
+    }
+    const stored = sessionStorage.getItem(REFERRAL_STORAGE_KEY);
+    if (stored) setReferralCode(stored);
+  }, [searchParams]);
 
   useEffect(() => {
     if (user) {
@@ -93,7 +113,7 @@ export default function Auth() {
     }
 
     setLoading(true);
-    const { error } = await signUp(
+    const { error, data: signUpResult } = await signUp(
       data.email,
       data.password,
       data.fullName,
@@ -112,6 +132,42 @@ export default function Auth() {
         variant: 'destructive',
       });
     } else {
+      // Process referral if present (only for student signups)
+      const pendingRef = sessionStorage.getItem(REFERRAL_STORAGE_KEY);
+      const newUserId = (signUpResult as any)?.user?.id;
+      if (pendingRef && newUserId && data.userType === 'student') {
+        try {
+          const { data: referrer } = await (supabase.from('profiles') as any)
+            .select('id')
+            .eq('referral_code', pendingRef)
+            .maybeSingle();
+
+          if (referrer?.id && referrer.id !== newUserId) {
+            const { error: refError } = await (supabase.from('referrals') as any).insert({
+              referrer_id: referrer.id,
+              referred_id: newUserId,
+            });
+            if (!refError) {
+              await supabase.rpc('add_user_xp', {
+                p_user_id: referrer.id,
+                p_xp_amount: 200,
+                p_source_type: 'referral',
+                p_source_id: newUserId,
+                p_description: 'Indicação de novo usuário',
+              });
+              await (supabase.from('referrals') as any)
+                .update({ xp_rewarded: true })
+                .eq('referrer_id', referrer.id)
+                .eq('referred_id', newUserId);
+            }
+          }
+        } catch (err) {
+          console.error('Failed to process referral', err);
+        } finally {
+          sessionStorage.removeItem(REFERRAL_STORAGE_KEY);
+        }
+      }
+
       toast({
         title: 'Conta criada!',
         description: 'Você já pode começar a usar a plataforma.',
