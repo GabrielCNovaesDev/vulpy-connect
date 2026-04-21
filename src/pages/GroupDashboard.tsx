@@ -18,10 +18,11 @@ import {
 } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass, BookTemplate } from 'lucide-react';
+import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass, BookTemplate, UsersRound } from 'lucide-react';
 import { GroupAnalytics } from '@/components/groups/GroupAnalytics';
 import { WaitlistDialog } from '@/components/events/WaitlistDialog';
 import { TemplatesTab } from '@/components/groups/TemplatesTab';
+import { TeamTab } from '@/components/groups/TeamTab';
 
 interface Event {
   id: string;
@@ -38,7 +39,7 @@ interface Event {
 }
 
 export default function GroupDashboard() {
-  const { user, studyGroup } = useAuth();
+  const { user, studyGroup, isGroupOwner } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [events, setEvents] = useState<Event[]>([]);
@@ -277,6 +278,12 @@ export default function GroupDashboard() {
             <BarChart3 className="h-4 w-4 mr-1.5" />
             Analytics
           </TabsTrigger>
+          {isGroupOwner && (
+            <TabsTrigger value="team">
+              <UsersRound className="h-4 w-4 mr-1.5" />
+              Equipe
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="active">
@@ -440,6 +447,12 @@ export default function GroupDashboard() {
         <TabsContent value="analytics">
           <GroupAnalytics events={events} studyGroupId={studyGroup?.id} />
         </TabsContent>
+
+        {isGroupOwner && studyGroup && (
+          <TabsContent value="team">
+            <TeamTab groupId={studyGroup.id} />
+          </TabsContent>
+        )}
       </Tabs>
 
       {/* Complete Event Modal */}
