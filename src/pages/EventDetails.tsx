@@ -44,6 +44,7 @@ import {
 import { generateGoogleCalendarUrl, downloadICSFile } from '@/lib/calendar';
 
 import { EventComments } from '@/components/events/EventComments';
+import { EventChat } from '@/components/events/EventChat';
 
 interface Event {
   id: string;
@@ -384,7 +385,10 @@ export default function EventDetails() {
             {(event.status === 'published' ||
               event.status === 'ongoing' ||
               event.status === 'completed') && (
-              <EventComments eventId={event.id} eventStatus={event.status} />
+              <>
+                <EventComments eventId={event.id} eventStatus={event.status} />
+                <EventChat eventId={event.id} isRegistered={isRegistered} />
+              </>
             )}
           </div>
 
