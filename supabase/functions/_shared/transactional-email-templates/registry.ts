@@ -12,9 +12,11 @@ export interface TemplateEntry {
 import { template as eventRegistrationConfirmed } from './event-registration-confirmed.tsx'
 import { template as eventReminder24h } from './event-reminder-24h.tsx'
 import { template as certificateReady } from './certificate-ready.tsx'
+import { template as welcome } from './welcome.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'event-registration-confirmed': eventRegistrationConfirmed,
   'event-reminder-24h': eventReminder24h,
   'certificate-ready': certificateReady,
+  'welcome': welcome,
 }
