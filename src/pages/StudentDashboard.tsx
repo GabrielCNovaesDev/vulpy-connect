@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EventRating } from '@/components/events/EventRating';
 import { XPProgressBar } from '@/components/gamification/XPProgressBar';
+import { ReferralCard } from '@/components/student/ReferralCard';
 import { useUserXP } from '@/hooks/useUserXP';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
