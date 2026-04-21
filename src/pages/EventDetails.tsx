@@ -43,6 +43,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { generateGoogleCalendarUrl, downloadICSFile } from '@/lib/calendar';
 
+import { EventComments } from '@/components/events/EventComments';
+
 interface Event {
   id: string;
   title: string;
