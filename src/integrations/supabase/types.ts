@@ -684,6 +684,7 @@ export type Database = {
           main_course: string | null
           newsletter_areas: string[]
           newsletter_enabled: boolean
+          referral_code: string | null
           updated_at: string
           user_type: Database["public"]["Enums"]["user_type"]
         }
@@ -698,6 +699,7 @@ export type Database = {
           main_course?: string | null
           newsletter_areas?: string[]
           newsletter_enabled?: boolean
+          referral_code?: string | null
           updated_at?: string
           user_type?: Database["public"]["Enums"]["user_type"]
         }
@@ -712,10 +714,50 @@ export type Database = {
           main_course?: string | null
           newsletter_areas?: string[]
           newsletter_enabled?: boolean
+          referral_code?: string | null
           updated_at?: string
           user_type?: Database["public"]["Enums"]["user_type"]
         }
         Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_id: string
+          referrer_id: string
+          xp_rewarded: boolean
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_id: string
+          referrer_id: string
+          xp_rewarded?: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_id?: string
+          referrer_id?: string
+          xp_rewarded?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referred_id_fkey"
+            columns: ["referred_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       study_groups: {
         Row: {

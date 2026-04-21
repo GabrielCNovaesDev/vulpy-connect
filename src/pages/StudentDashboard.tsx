@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EventRating } from '@/components/events/EventRating';
 import { XPProgressBar } from '@/components/gamification/XPProgressBar';
+import { ReferralCard } from '@/components/student/ReferralCard';
 import { useUserXP } from '@/hooks/useUserXP';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -273,6 +274,11 @@ export default function StudentDashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Referral */}
+      <div className="mb-8">
+        <ReferralCard />
+      </div>
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

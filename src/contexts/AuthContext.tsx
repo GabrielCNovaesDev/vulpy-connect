@@ -28,7 +28,7 @@ interface AuthContextType {
   studyGroup: StudyGroup | null;
   isGroupOwner: boolean;
   loading: boolean;
-  signUp: (email: string, password: string, fullName: string, userType: UserType, groupName?: string, groupArea?: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, fullName: string, userType: UserType, groupName?: string, groupArea?: string) => Promise<{ error: Error | null; data?: { user: User | null; session: Session | null } }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null }>;
@@ -145,7 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
     });
 
-    return { error: error as Error | null };
+    return { error: error as Error | null, data: data ? { user: data.user, session: data.session } : undefined };
   };
 
   const signIn = async (email: string, password: string) => {
