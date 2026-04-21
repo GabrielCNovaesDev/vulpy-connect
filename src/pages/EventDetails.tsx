@@ -380,6 +380,12 @@ export default function EventDetails() {
                 </Card>
               </Link>
             </section>
+
+            {(event.status === 'published' ||
+              event.status === 'ongoing' ||
+              event.status === 'completed') && (
+              <EventComments eventId={event.id} eventStatus={event.status} />
+            )}
           </div>
 
           {/* Sidebar */}
