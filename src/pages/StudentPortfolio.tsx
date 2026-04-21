@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { XPProgressBar } from '@/components/gamification/XPProgressBar';
 import { AchievementCard } from '@/components/gamification/AchievementCard';
+import { CurriculumExport } from '@/components/student/CurriculumExport';
 import { getLevelProgress, getLevelTitle } from '@/lib/gamification';
 import { COURSES } from '@/lib/constants';
 import { format } from 'date-fns';
@@ -68,12 +70,14 @@ const courseLabel = (id?: string | null) =>
 
 export default function StudentPortfolio() {
   const { userId } = useParams<{ userId: string }>();
+  const { user } = useAuth();
   const [profile, setProfile] = useState<PortfolioProfile | null>(null);
   const [xpData, setXpData] = useState<{ total_xp: number; level: number; current_streak: number } | null>(null);
   const [certificates, setCertificates] = useState<PortfolioCertificate[]>([]);
   const [achievements, setAchievements] = useState<PortfolioAchievement[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const isOwner = !!user && user.id === userId;
 
   useEffect(() => {
     if (userId) loadPortfolio(userId);
@@ -221,6 +225,35 @@ export default function StudentPortfolio() {
                 )}
               </div>
             </div>
+            {isOwner && certificates.length > 0 && (
+              <div className="md:self-start">
+                <CurriculumExport
+                  profile={{
+                    full_name: profile.full_name,
+                    main_course: profile.main_course,
+                    bio: profile.bio,
+                    linkedin_url: profile.linkedin_url,
+                    github_url: profile.github_url,
+                  }}
+                  certificates={certificates.map((c) => ({
+                    issued_at: c.issued_at,
+                    events: c.events
+                      ? {
+                          title: c.events.title,
+                          area: c.events.area,
+                          workload_hours: c.events.workload_hours,
+                        }
+                      : null,
+                  }))}
+                  userXP={{
+                    total_xp: xpData?.total_xp || 0,
+                    level: xpData?.level || 1,
+                  }}
+                  totalHours={totalHours}
+                  size="sm"
+                />
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
