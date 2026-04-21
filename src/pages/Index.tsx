@@ -49,16 +49,16 @@ export default function Index() {
       <CourseSelector open={showCourseSelector} onSelect={handleCourseSelect} />
 
       {/* Hero */}
-      <section className="gradient-hero text-white py-20 md:py-32">
+      <section className="gradient-hero text-primary-foreground py-20 md:py-32">
         <div className="container mx-auto px-4 text-center">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full mb-6">
+          <div className="inline-flex items-center gap-2 bg-primary-foreground/10 backdrop-blur-sm px-4 py-2 rounded-full mb-6">
             <Sparkles className="h-4 w-4" /><span className="text-sm font-medium">Plataforma para grupos de estudo</span>
           </div>
-          <h1 className="text-4xl md:text-6xl font-display font-bold mb-6 max-w-3xl mx-auto">Conecte-se aos melhores <span className="text-vulpy-emerald">grupos de estudo</span> universitários</h1>
-          <p className="text-xl text-white/80 mb-8 max-w-2xl mx-auto">Participe de eventos, aulas e workshops. Receba certificados validados para seu currículo.</p>
+          <h1 className="text-4xl md:text-6xl font-display font-bold mb-6 max-w-3xl mx-auto">Conecte-se aos melhores <span className="text-success">grupos de estudo</span> universitários</h1>
+          <p className="text-xl text-primary-foreground/80 mb-8 max-w-2xl mx-auto">Participe de eventos, aulas e workshops. Receba certificados validados para seu currículo.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90 h-12 px-8 font-semibold"><Link to="/eventos">Descobrir Eventos <ArrowRight className="h-5 w-5 ml-2" /></Link></Button>
-            {!user && <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90 h-12 px-8 font-semibold"><Link to="/auth?tab=signup">Criar Conta Grátis</Link></Button>}
+            <Button asChild size="lg" className="bg-background text-primary hover:bg-background/90 h-12 px-8 font-semibold"><Link to="/eventos">Descobrir Eventos <ArrowRight className="h-5 w-5 ml-2" /></Link></Button>
+            {!user && <Button asChild size="lg" className="bg-background text-primary hover:bg-background/90 h-12 px-8 font-semibold"><Link to="/auth?tab=signup">Criar Conta Grátis</Link></Button>}
           </div>
         </div>
       </section>
@@ -99,7 +99,7 @@ export default function Index() {
           <div className="container mx-auto px-4 text-center">
             <h2 className="text-3xl font-display font-bold mb-4">Pronto para começar?</h2>
             <p className="text-xl opacity-90 mb-8">Junte-se a milhares de estudantes na Vulpy</p>
-            <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90 h-12 px-8"><Link to="/auth?tab=signup">Criar Conta Grátis</Link></Button>
+            <Button asChild size="lg" className="bg-background text-primary hover:bg-background/90 h-12 px-8"><Link to="/auth?tab=signup">Criar Conta Grátis</Link></Button>
           </div>
         </section>
       )}

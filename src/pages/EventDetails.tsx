@@ -43,6 +43,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { generateGoogleCalendarUrl, downloadICSFile } from '@/lib/calendar';
 
+import { EventComments } from '@/components/events/EventComments';
+
 interface Event {
   id: string;
   title: string;
@@ -378,6 +380,12 @@ export default function EventDetails() {
                 </Card>
               </Link>
             </section>
+
+            {(event.status === 'published' ||
+              event.status === 'ongoing' ||
+              event.status === 'completed') && (
+              <EventComments eventId={event.id} eventStatus={event.status} />
+            )}
           </div>
 
           {/* Sidebar */}
