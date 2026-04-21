@@ -510,6 +510,54 @@ export default function EventDetails() {
                     Fazer login para se inscrever
                   </Button>
                 )}
+
+                {(event.status === 'published' || event.status === 'ongoing') && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="w-full">
+                        <CalendarPlus className="h-4 w-4 mr-2" />
+                        Adicionar ao calendário
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-64">
+                      <DropdownMenuItem
+                        onClick={() =>
+                          window.open(
+                            generateGoogleCalendarUrl({
+                              title: event.title,
+                              description: event.description,
+                              location: event.location,
+                              transmission_link: event.transmission_link,
+                              event_date: event.event_date,
+                              workload_hours: event.workload_hours,
+                            }),
+                            '_blank',
+                            'noopener,noreferrer'
+                          )
+                        }
+                      >
+                        <Calendar className="h-4 w-4 mr-2" />
+                        Adicionar ao Google Calendar
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() =>
+                          downloadICSFile({
+                            id: event.id,
+                            title: event.title,
+                            description: event.description,
+                            location: event.location,
+                            transmission_link: event.transmission_link,
+                            event_date: event.event_date,
+                            workload_hours: event.workload_hours,
+                          })
+                        }
+                      >
+                        <Download className="h-4 w-4 mr-2" />
+                        Baixar .ics (Apple/Outlook)
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </CardContent>
             </Card>
           </div>
