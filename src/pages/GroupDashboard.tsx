@@ -136,7 +136,9 @@ export default function GroupDashboard() {
           { p_event_id: selectedEvent.id },
         );
 
-        const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
+        const profileMap = new Map(
+          ((profiles as Array<{ id: string; full_name: string; email: string }> | null) ?? []).map((p) => [p.id, p]),
+        );
 
         await Promise.allSettled(
           insertedCerts.map((cert) => {
