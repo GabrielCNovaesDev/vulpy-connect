@@ -26,6 +26,7 @@ interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   studyGroup: StudyGroup | null;
+  isGroupOwner: boolean;
   loading: boolean;
   signUp: (email: string, password: string, fullName: string, userType: UserType, groupName?: string, groupArea?: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -41,6 +42,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [studyGroup, setStudyGroup] = useState<StudyGroup | null>(null);
+  const [isGroupOwner, setIsGroupOwner] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const fetchProfile = async (userId: string) => {
@@ -52,16 +54,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!error && data) {
       setProfile(data as Profile);
-      
-      if (data.user_type === 'study_group') {
-        const { data: groupData } = await supabase
-          .from('study_groups')
-          .select('*')
-          .eq('owner_id', userId)
-          .single();
-        
-        if (groupData) {
-          setStudyGroup(groupData as StudyGroup);
+
+      // First check if user owns a group
+      const { data: ownedGroup } = await supabase
+        .from('study_groups')
+        .select('*')
+        .eq('owner_id', userId)
+        .maybeSingle();
+
+      if (ownedGroup) {
+        setStudyGroup(ownedGroup as StudyGroup);
+        setIsGroupOwner(true);
+      } else {
+        // Otherwise, check if user is a member (admin) of any group
+        const { data: membership } = await (supabase as any)
+          .from('group_members')
+          .select('group_id, role, study_groups(*)')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (membership?.study_groups) {
+          setStudyGroup(membership.study_groups as StudyGroup);
+          setIsGroupOwner(membership.role === 'owner');
+        } else {
+          setStudyGroup(null);
+          setIsGroupOwner(false);
         }
       }
     }
@@ -85,6 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         setProfile(null);
         setStudyGroup(null);
+        setIsGroupOwner(false);
       }
       setLoading(false);
     });
@@ -142,6 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
     setProfile(null);
     setStudyGroup(null);
+    setIsGroupOwner(false);
   };
 
   const updateProfile = async (updates: Partial<Profile>) => {
@@ -165,6 +184,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       session,
       profile,
       studyGroup,
+      isGroupOwner,
       loading,
       signUp,
       signIn,
