@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass, BookTemplate, UsersRound } from 'lucide-react';
+import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass, BookTemplate, UsersRound, MessageSquare } from 'lucide-react';
 import { GroupAnalytics } from '@/components/groups/GroupAnalytics';
 import { WaitlistDialog } from '@/components/events/WaitlistDialog';
 import { TemplatesTab } from '@/components/groups/TemplatesTab';
@@ -335,6 +335,12 @@ export default function GroupDashboard() {
                           <Link to={`/grupo/evento/${event.id}/inscritos`}>
                             <Eye className="h-4 w-4 mr-1" />
                             Ver Inscritos
+                          </Link>
+                        </Button>
+                        <Button variant="outline" size="sm" asChild>
+                          <Link to={`/evento/${event.id}#chat`}>
+                            <MessageSquare className="h-4 w-4 mr-1" />
+                            Chat
                           </Link>
                         </Button>
                         {(event.waitlist_count || 0) > 0 && (
