@@ -14,6 +14,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkles, Hourglass, X, Flame } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { CurriculumExport } from '@/components/student/CurriculumExport';
 
 interface Registration {
   id: string;
@@ -210,12 +211,40 @@ export default function StudentDashboard() {
           </p>
         </div>
         {user && (
-          <Button variant="outline" asChild>
-            <Link to={`/aluno/${user.id}`}>
-              <ExternalLink className="h-4 w-4 mr-2" />
-              Ver meu portfólio público
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link to={`/aluno/${user.id}`}>
+                <ExternalLink className="h-4 w-4 mr-2" />
+                Ver meu portfólio público
+              </Link>
+            </Button>
+            {certificates.length > 0 && profile && (
+              <CurriculumExport
+                profile={{
+                  full_name: profile.full_name,
+                  main_course: profile.main_course,
+                  bio: (profile as any).bio ?? null,
+                  linkedin_url: (profile as any).linkedin_url ?? null,
+                  github_url: (profile as any).github_url ?? null,
+                }}
+                certificates={certificates.map((c) => ({
+                  issued_at: c.issued_at,
+                  events: c.events
+                    ? {
+                        title: c.events.title,
+                        area: (c.events as any).area ?? '',
+                        workload_hours: c.events.workload_hours,
+                      }
+                    : null,
+                }))}
+                userXP={{ total_xp: xp.total_xp, level: xp.level }}
+                totalHours={certificates.reduce(
+                  (acc, c) => acc + (c.events?.workload_hours || 0),
+                  0
+                )}
+              />
+            )}
+          </div>
         )}
       </div>
 
