@@ -131,13 +131,14 @@ export default function GroupDashboard() {
 
       // Send "certificate ready" email to each participant
       if (insertedCerts && insertedCerts.length > 0) {
-        const userIds = insertedCerts.map((c) => c.user_id);
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, full_name, email')
-          .in('id', userIds);
+        const { data: profiles } = await (supabase as any).rpc(
+          'get_event_participant_contacts',
+          { p_event_id: selectedEvent.id },
+        );
 
-        const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
+        const profileMap = new Map(
+          ((profiles as Array<{ id: string; full_name: string; email: string }> | null) ?? []).map((p) => [p.id, p]),
+        );
 
         await Promise.allSettled(
           insertedCerts.map((cert) => {

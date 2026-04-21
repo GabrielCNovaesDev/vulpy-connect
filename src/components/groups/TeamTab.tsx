@@ -91,11 +91,11 @@ export function TeamTab({ groupId }: TeamTabProps) {
     setFoundProfile(null);
     setSearchError(null);
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, full_name, email, avatar_url')
-      .eq('email', searchEmail.trim().toLowerCase())
-      .maybeSingle();
+    const { data: rows, error } = await (supabase as any).rpc(
+      'find_profile_by_email',
+      { p_email: searchEmail.trim().toLowerCase() },
+    );
+    const data = Array.isArray(rows) ? rows[0] : rows;
 
     if (error || !data) {
       setSearchError('Nenhum usuário encontrado com este email.');

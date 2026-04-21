@@ -967,6 +967,23 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      find_profile_by_email: {
+        Args: { p_email: string }
+        Returns: {
+          avatar_url: string
+          email: string
+          full_name: string
+          id: string
+        }[]
+      }
+      get_event_participant_contacts: {
+        Args: { p_event_id: string }
+        Returns: {
+          email: string
+          full_name: string
+          id: string
+        }[]
+      }
       is_group_member: {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
