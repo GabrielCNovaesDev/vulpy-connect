@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ArrowLeft, Camera, Save, User, Mail, Phone, MapPin, Briefcase, GraduationCap, Linkedin, Github } from 'lucide-react';
+import { NewsletterPreferences } from '@/components/profile/NewsletterPreferences';
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -27,6 +28,8 @@ export default function Profile() {
     main_course: profile?.main_course || '',
     linkedin_url: (profile as any)?.linkedin_url || '',
     github_url: (profile as any)?.github_url || '',
+    newsletter_enabled: (profile as any)?.newsletter_enabled ?? true,
+    newsletter_areas: ((profile as any)?.newsletter_areas as string[]) ?? [],
   });
 
   const getInitials = (name: string) => {
@@ -124,6 +127,8 @@ export default function Profile() {
         main_course: formData.main_course,
         linkedin_url: formData.linkedin_url || null,
         github_url: formData.github_url || null,
+        newsletter_enabled: formData.newsletter_enabled,
+        newsletter_areas: formData.newsletter_areas,
       } as any)
       .eq('id', user.id);
 
@@ -312,6 +317,18 @@ export default function Profile() {
                 </div>
               </div>
             </div>
+
+            {/* Newsletter */}
+            <NewsletterPreferences
+              enabled={formData.newsletter_enabled}
+              areas={formData.newsletter_areas}
+              onEnabledChange={(value) =>
+                setFormData({ ...formData, newsletter_enabled: value })
+              }
+              onAreasChange={(value) =>
+                setFormData({ ...formData, newsletter_areas: value })
+              }
+            />
 
             {/* Email (readonly) */}
             <div className="space-y-2">
