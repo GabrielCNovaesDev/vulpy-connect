@@ -29,10 +29,19 @@ import {
   CreditCard,
   Share2,
   Hourglass,
+  CalendarPlus,
+  Download,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LinkedInShareButton } from '@/components/social/LinkedInShareButton';
 import { SubcategoryBadges } from '@/components/events/SubcategoryBadges';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { generateGoogleCalendarUrl, downloadICSFile } from '@/lib/calendar';
 
 interface Event {
   id: string;
