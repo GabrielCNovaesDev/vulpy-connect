@@ -12,6 +12,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LogOut, User, LayoutDashboard, Award, Trophy, Sparkles, Users } from 'lucide-react';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { useUserXP } from '@/hooks/useUserXP';
 
 export function Header() {
@@ -75,6 +76,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-4">
+          <ThemeToggle />
           {user && profile ? (
             <>
               <NotificationBell />

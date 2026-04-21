@@ -145,7 +145,7 @@
 
 @layer components {
   .glass-card {
-    @apply bg-white/80 backdrop-blur-xl border border-white/20 shadow-lg;
+    @apply bg-background/80 backdrop-blur-xl border border-border/40 shadow-lg;
   }
   
   .gradient-primary {
