@@ -225,6 +225,35 @@ export default function StudentPortfolio() {
                 )}
               </div>
             </div>
+            {isOwner && certificates.length > 0 && (
+              <div className="md:self-start">
+                <CurriculumExport
+                  profile={{
+                    full_name: profile.full_name,
+                    main_course: profile.main_course,
+                    bio: profile.bio,
+                    linkedin_url: profile.linkedin_url,
+                    github_url: profile.github_url,
+                  }}
+                  certificates={certificates.map((c) => ({
+                    issued_at: c.issued_at,
+                    events: c.events
+                      ? {
+                          title: c.events.title,
+                          area: c.events.area,
+                          workload_hours: c.events.workload_hours,
+                        }
+                      : null,
+                  }))}
+                  userXP={{
+                    total_xp: xpData?.total_xp || 0,
+                    level: xpData?.level || 1,
+                  }}
+                  totalHours={totalHours}
+                  size="sm"
+                />
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
