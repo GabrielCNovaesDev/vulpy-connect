@@ -275,6 +275,11 @@ export default function StudentDashboard() {
         </CardContent>
       </Card>
 
+      {/* Referral */}
+      <div className="mb-8">
+        <ReferralCard />
+      </div>
+
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <Card className="border-border/50">
