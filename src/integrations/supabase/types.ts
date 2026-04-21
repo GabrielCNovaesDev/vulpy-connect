@@ -984,6 +984,30 @@ export type Database = {
           id: string
         }[]
       }
+      get_my_profile: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          created_at: string
+          email: string
+          full_name: string
+          github_url: string | null
+          id: string
+          linkedin_url: string | null
+          main_course: string | null
+          newsletter_areas: string[]
+          newsletter_enabled: boolean
+          referral_code: string | null
+          updated_at: string
+          user_type: Database["public"]["Enums"]["user_type"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       is_group_member: {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
