@@ -560,6 +560,38 @@ export type Database = {
           },
         ]
       }
+      newsletter_logs: {
+        Row: {
+          events_count: number
+          id: string
+          sent_at: string
+          sent_week: string
+          user_id: string
+        }
+        Insert: {
+          events_count?: number
+          id?: string
+          sent_at?: string
+          sent_week: string
+          user_id: string
+        }
+        Update: {
+          events_count?: number
+          id?: string
+          sent_at?: string
+          sent_week?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string | null
@@ -611,6 +643,8 @@ export type Database = {
           id: string
           linkedin_url: string | null
           main_course: string | null
+          newsletter_areas: string[]
+          newsletter_enabled: boolean
           updated_at: string
           user_type: Database["public"]["Enums"]["user_type"]
         }
@@ -623,6 +657,8 @@ export type Database = {
           id: string
           linkedin_url?: string | null
           main_course?: string | null
+          newsletter_areas?: string[]
+          newsletter_enabled?: boolean
           updated_at?: string
           user_type?: Database["public"]["Enums"]["user_type"]
         }
@@ -635,6 +671,8 @@ export type Database = {
           id?: string
           linkedin_url?: string | null
           main_course?: string | null
+          newsletter_areas?: string[]
+          newsletter_enabled?: boolean
           updated_at?: string
           user_type?: Database["public"]["Enums"]["user_type"]
         }
