@@ -32,19 +32,9 @@ export function HowItWorks() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 relative">
-          {/* Connection lines (hidden on mobile) */}
-          <div className="hidden md:block absolute top-16 left-1/4 right-1/4 h-0.5 bg-border" />
-          
-          {steps.map((item, index) => (
+        <div className="grid md:grid-cols-3 gap-8">
+          {steps.map((item) => (
             <div key={item.step} className="relative">
-              {/* Arrow between steps */}
-              {index < steps.length - 1 && (
-                <div className="hidden md:flex absolute top-16 -right-4 z-10">
-                  <ArrowRight className="h-5 w-5 text-primary" />
-                </div>
-              )}
-              
               <div className="flex flex-col items-center text-center">
                 {/* Step number */}
                 <div className="relative mb-6">
