@@ -187,10 +187,16 @@ export default function EventSubscribers() {
                     <TableCell>{format(new Date(reg.registered_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}</TableCell>
                     <TableCell>
                       <Badge
-                        variant={reg.payment_status === 'paid' || reg.payment_status === 'free' ? 'default' : 'secondary'}
-                        className={reg.payment_status === 'paid' || reg.payment_status === 'free' ? 'bg-success text-success-foreground' : ''}
+                        variant={reg.payment_status === 'pending' ? 'secondary' : 'default'}
+                        className={reg.payment_status === 'pending' ? '' : 'bg-success text-success-foreground'}
                       >
-                        {reg.payment_status === 'free' ? 'Gratuito' : reg.payment_status === 'paid' ? 'Pago' : 'Pendente'}
+                        {reg.payment_status === 'free'
+                          ? 'Gratuito'
+                          : reg.payment_status === 'paid'
+                          ? 'Pago'
+                          : reg.payment_status === 'comp'
+                          ? 'Cortesia'
+                          : 'Pendente'}
                       </Badge>
                     </TableCell>
                     <TableCell>
