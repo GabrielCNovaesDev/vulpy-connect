@@ -142,10 +142,10 @@ export function Header() {
             </>
           ) : (
             <>
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="hidden md:inline-flex">
                 <Link to="/auth">Entrar</Link>
               </Button>
-              <Button asChild className="gradient-primary">
+              <Button asChild className="gradient-primary hidden md:inline-flex">
                 <Link to="/auth?tab=signup">Criar Conta</Link>
               </Button>
             </>

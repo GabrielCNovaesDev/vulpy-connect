@@ -271,7 +271,7 @@ export default function GroupDashboard() {
       </div>
 
       <Tabs defaultValue="active" className="space-y-6">
-        <TabsList>
+        <TabsList className="w-full overflow-x-auto flex-wrap h-auto gap-1 p-1">
           <TabsTrigger value="active">Ativos ({activeEvents.length})</TabsTrigger>
           <TabsTrigger value="draft">Rascunhos ({draftEvents.length})</TabsTrigger>
           <TabsTrigger value="completed">Concluídos ({completedEvents.length})</TabsTrigger>

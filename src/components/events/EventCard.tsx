@@ -54,7 +54,7 @@ export function EventCard({ event, showActions = true, isPast = false }: EventCa
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         
-        <div className="absolute top-3 left-3 flex gap-2">
+        <div className="absolute top-3 left-3 flex gap-2 flex-wrap max-w-[65%]">
           {isPast && (
             <Badge variant="secondary" className="bg-muted text-muted-foreground">
               Encerrado

@@ -413,7 +413,7 @@ export default function EventDetails() {
 
           {/* Sidebar */}
           <div className="space-y-6">
-            <Card className="border-border/50 sticky top-24">
+            <Card className="border-border/50 lg:sticky lg:top-24">
               <CardContent className="p-6 space-y-6">
                 <div className="text-center pb-4 border-b border-border">
                   <span className={cn(

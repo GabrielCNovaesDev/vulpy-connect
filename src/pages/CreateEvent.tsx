@@ -307,7 +307,7 @@ export default function CreateEvent() {
       </Button>
 
       <Card className="border-border/50">
-        <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 space-y-0">
           <CardTitle className="text-2xl font-display">
             {isEditMode ? 'Editar Evento' : 'Criar Novo Evento'}
           </CardTitle>

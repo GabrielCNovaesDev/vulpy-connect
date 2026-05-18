@@ -148,7 +148,7 @@ export default function GroupProfile() {
             <Skeleton className="h-4 w-48" />
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           {[...Array(3)].map((_, i) => (
             <Skeleton key={i} className="h-24" />
           ))}
@@ -236,7 +236,7 @@ export default function GroupProfile() {
 
       <div className="container mx-auto px-4 py-8">
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 -mt-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 -mt-6 md:-mt-12">
           <div className="bg-card rounded-xl border border-border/50 p-6 shadow-lg">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">

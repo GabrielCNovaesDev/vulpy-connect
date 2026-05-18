@@ -411,7 +411,7 @@ export default function StudentDashboard() {
       })()}
 
       <Tabs defaultValue="upcoming" className="space-y-6">
-        <TabsList>
+        <TabsList className="w-full overflow-x-auto h-auto gap-1 p-1">
           <TabsTrigger value="upcoming">Próximos Eventos ({upcomingEvents.length})</TabsTrigger>
           <TabsTrigger value="past">Histórico ({pastEvents.length})</TabsTrigger>
           <TabsTrigger value="certificates">Certificados ({certificates.length})</TabsTrigger>
@@ -450,7 +450,7 @@ export default function StudentDashboard() {
                           <p className="text-sm text-muted-foreground mb-2">
                             por {reg.events.study_groups.name}
                           </p>
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
                             <span className="flex items-center gap-1">
                               <Calendar className="h-4 w-4" />
                               {format(new Date(reg.events.event_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
@@ -493,9 +493,9 @@ export default function StudentDashboard() {
               {pastEvents.map((reg) => (
                 <Card key={reg.id} className="border-border/50">
                   <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <div>
-                        <h3 className="font-semibold">{reg.events.title}</h3>
+                    <div className="flex items-center justify-between mb-3 gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold truncate">{reg.events.title}</h3>
                         <p className="text-sm text-muted-foreground">
                           {reg.events.study_groups.name} • {format(new Date(reg.events.event_date), 'dd/MM/yyyy', { locale: ptBR })}
                         </p>
