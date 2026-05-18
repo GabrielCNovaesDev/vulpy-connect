@@ -18,11 +18,12 @@ import {
 } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass, BookTemplate, UsersRound, MessageSquare } from 'lucide-react';
+import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass, BookTemplate, UsersRound, MessageSquare, Lock, Trophy } from 'lucide-react';
 import { GroupAnalytics } from '@/components/groups/GroupAnalytics';
 import { WaitlistDialog } from '@/components/events/WaitlistDialog';
 import { TemplatesTab } from '@/components/groups/TemplatesTab';
 import { TeamTab } from '@/components/groups/TeamTab';
+import { GroupAchievementsTab } from '@/components/groups/GroupAchievementsTab';
 
 interface Event {
   id: string;
