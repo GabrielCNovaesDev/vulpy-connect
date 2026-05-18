@@ -109,6 +109,13 @@ export default function CreateEvent() {
       const dateStr = eventDate.toISOString().split('T')[0];
       const timeStr = eventDate.toTimeString().slice(0, 5);
 
+      // Load follower discount if exists
+      const { data: discountRow } = await (supabase as any)
+        .from('event_follower_discounts')
+        .select('discount_percent')
+        .eq('event_id', eventId)
+        .maybeSingle();
+
       form.reset({
         title: data.title,
         description: data.description || '',
@@ -123,6 +130,8 @@ export default function CreateEvent() {
         price: Number(data.price),
         max_participants: data.max_participants || undefined,
         cover_image_url: data.cover_image_url || '',
+        visibility: (data as any).visibility || 'public',
+        follower_discount: discountRow?.discount_percent || 0,
       });
 
       setLoadingEvent(false);
