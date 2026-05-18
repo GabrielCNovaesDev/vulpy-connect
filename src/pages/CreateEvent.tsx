@@ -39,6 +39,8 @@ const eventSchema = z.object({
   price: z.coerce.number().min(0, 'Preço inválido'),
   max_participants: z.coerce.number().optional(),
   cover_image_url: z.string().optional(),
+  visibility: z.enum(['public', 'internal']).default('public'),
+  follower_discount: z.coerce.number().min(0).max(100).optional(),
 }).refine((data) => {
   const eventDateTime = new Date(`${data.event_date}T${data.event_time}`);
   return eventDateTime > new Date();
@@ -71,8 +73,13 @@ export default function CreateEvent() {
       workload_hours: 2,
       price: 0,
       tags: [],
+      visibility: 'public',
+      follower_discount: 0,
     },
   });
+
+  const visibility = form.watch('visibility');
+  const followerDiscount = form.watch('follower_discount') || 0;
 
   const modality = form.watch('modality');
   const selectedArea = form.watch('area');
@@ -102,6 +109,13 @@ export default function CreateEvent() {
       const dateStr = eventDate.toISOString().split('T')[0];
       const timeStr = eventDate.toTimeString().slice(0, 5);
 
+      // Load follower discount if exists
+      const { data: discountRow } = await (supabase as any)
+        .from('event_follower_discounts')
+        .select('discount_percent')
+        .eq('event_id', eventId)
+        .maybeSingle();
+
       form.reset({
         title: data.title,
         description: data.description || '',
@@ -116,6 +130,8 @@ export default function CreateEvent() {
         price: Number(data.price),
         max_participants: data.max_participants || undefined,
         cover_image_url: data.cover_image_url || '',
+        visibility: (data as any).visibility || 'public',
+        follower_discount: discountRow?.discount_percent || 0,
       });
 
       setLoadingEvent(false);
@@ -163,7 +179,7 @@ export default function CreateEvent() {
 
     const eventDateTime = new Date(`${data.event_date}T${data.event_time}`);
 
-    const eventData = {
+    const eventData: any = {
       title: data.title,
       description: data.description,
       area: data.area,
@@ -176,10 +192,12 @@ export default function CreateEvent() {
       price: data.price,
       max_participants: data.max_participants || null,
       cover_image_url: data.cover_image_url || null,
+      visibility: data.visibility,
       status: (publish ? 'published' : 'draft') as 'published' | 'draft',
     };
 
     let error;
+    let savedEventId = eventId as string | undefined;
 
     if (isEditMode) {
       const result = await supabase
@@ -191,8 +209,21 @@ export default function CreateEvent() {
       const result = await supabase.from('events').insert([{
         ...eventData,
         study_group_id: studyGroup!.id,
-      }]);
+      }]).select('id').single();
       error = result.error;
+      savedEventId = result.data?.id;
+    }
+
+    // Persist follower discount (only meaningful for public, paid events)
+    if (!error && savedEventId && data.visibility === 'public' && data.price > 0) {
+      if ((data.follower_discount || 0) > 0) {
+        await (supabase as any).from('event_follower_discounts').upsert({
+          event_id: savedEventId,
+          discount_percent: data.follower_discount,
+        });
+      } else {
+        await (supabase as any).from('event_follower_discounts').delete().eq('event_id', savedEventId);
+      }
     }
 
     setLoading(false);
@@ -501,6 +532,54 @@ export default function CreateEvent() {
                 Cole a URL de uma imagem para usar como capa do evento
               </p>
             </div>
+
+            {/* Visibility */}
+            <div className="rounded-lg border border-border/50 bg-muted/30 p-4 space-y-3">
+              <Label className="text-base">Visibilidade do evento</Label>
+              <RadioGroup
+                value={visibility}
+                onValueChange={(v) => form.setValue('visibility', v as 'public' | 'internal')}
+                className="space-y-2"
+              >
+                <div className="flex items-start gap-2">
+                  <RadioGroupItem value="public" id="vis-public" className="mt-1" />
+                  <Label htmlFor="vis-public" className="cursor-pointer font-normal">
+                    <span className="font-medium">Público</span>
+                    <p className="text-xs text-muted-foreground">Aparece em /eventos e notifica seguidores.</p>
+                  </Label>
+                </div>
+                <div className="flex items-start gap-2">
+                  <RadioGroupItem value="internal" id="vis-internal" className="mt-1" />
+                  <Label htmlFor="vis-internal" className="cursor-pointer font-normal">
+                    <span className="font-medium">Interno (reunião do grupo)</span>
+                    <p className="text-xs text-muted-foreground">
+                      Visível só para a equipe do grupo. Não notifica seguidores. Não gera certificado público.
+                    </p>
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            {/* Follower discount (only public + paid) */}
+            {visibility === 'public' && Number(form.watch('price') || 0) > 0 && (
+              <div className="space-y-2">
+                <Label htmlFor="follower_discount">Desconto para seguidores (%)</Label>
+                <Input
+                  id="follower_discount"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  placeholder="0"
+                  {...form.register('follower_discount')}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {followerDiscount > 0
+                    ? `Seguidores pagam R$ ${(Number(form.watch('price')) * (1 - followerDiscount / 100)).toFixed(2)} em vez de R$ ${Number(form.watch('price')).toFixed(2)}.`
+                    : 'Defina um % para incentivar quem já segue o grupo.'}
+                </p>
+              </div>
+            )}
 
             {/* Save as template */}
             {!isEditMode && (
