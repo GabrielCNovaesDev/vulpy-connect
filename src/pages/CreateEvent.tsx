@@ -39,6 +39,8 @@ const eventSchema = z.object({
   price: z.coerce.number().min(0, 'Preço inválido'),
   max_participants: z.coerce.number().optional(),
   cover_image_url: z.string().optional(),
+  visibility: z.enum(['public', 'internal']).default('public'),
+  follower_discount: z.coerce.number().min(0).max(100).optional(),
 }).refine((data) => {
   const eventDateTime = new Date(`${data.event_date}T${data.event_time}`);
   return eventDateTime > new Date();
