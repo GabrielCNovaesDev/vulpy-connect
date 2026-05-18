@@ -220,8 +220,12 @@ export function TeamTab({ groupId }: TeamTabProps) {
                           <Crown className="h-3 w-3 mr-1" />
                           Dono
                         </Badge>
-                      ) : (
+                      ) : member.role === 'admin' ? (
                         <Badge variant="secondary">Admin</Badge>
+                      ) : (
+                        <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
+                          Membro
+                        </Badge>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground truncate">
@@ -232,7 +236,7 @@ export function TeamTab({ groupId }: TeamTabProps) {
                     </p>
                   </div>
                 </div>
-                {member.role === 'admin' && member.user_id !== user?.id && (
+                {member.role !== 'owner' && member.user_id !== user?.id && (
                   <Button
                     variant="ghost"
                     size="sm"
