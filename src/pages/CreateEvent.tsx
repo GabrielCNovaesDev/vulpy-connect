@@ -179,7 +179,7 @@ export default function CreateEvent() {
 
     const eventDateTime = new Date(`${data.event_date}T${data.event_time}`);
 
-    const eventData = {
+    const eventData: any = {
       title: data.title,
       description: data.description,
       area: data.area,
@@ -192,10 +192,12 @@ export default function CreateEvent() {
       price: data.price,
       max_participants: data.max_participants || null,
       cover_image_url: data.cover_image_url || null,
+      visibility: data.visibility,
       status: (publish ? 'published' : 'draft') as 'published' | 'draft',
     };
 
     let error;
+    let savedEventId = eventId as string | undefined;
 
     if (isEditMode) {
       const result = await supabase
@@ -207,8 +209,21 @@ export default function CreateEvent() {
       const result = await supabase.from('events').insert([{
         ...eventData,
         study_group_id: studyGroup!.id,
-      }]);
+      }]).select('id').single();
       error = result.error;
+      savedEventId = result.data?.id;
+    }
+
+    // Persist follower discount (only meaningful for public, paid events)
+    if (!error && savedEventId && data.visibility === 'public' && data.price > 0) {
+      if ((data.follower_discount || 0) > 0) {
+        await (supabase as any).from('event_follower_discounts').upsert({
+          event_id: savedEventId,
+          discount_percent: data.follower_discount,
+        });
+      } else {
+        await (supabase as any).from('event_follower_discounts').delete().eq('event_id', savedEventId);
+      }
     }
 
     setLoading(false);
