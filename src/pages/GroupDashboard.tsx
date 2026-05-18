@@ -175,9 +175,11 @@ export default function GroupDashboard() {
     fetchEvents();
   };
 
-  const activeEvents = events.filter((e) => ['published', 'ongoing'].includes(e.status));
-  const draftEvents = events.filter((e) => e.status === 'draft');
-  const completedEvents = events.filter((e) => e.status === 'completed');
+  const publicEvents = events.filter((e) => (e.visibility ?? 'public') === 'public');
+  const internalEvents = events.filter((e) => e.visibility === 'internal');
+  const activeEvents = publicEvents.filter((e) => ['published', 'ongoing'].includes(e.status));
+  const draftEvents = publicEvents.filter((e) => e.status === 'draft');
+  const completedEvents = publicEvents.filter((e) => e.status === 'completed');
 
   const getStatusBadge = (status: string) => {
     switch (status) {
