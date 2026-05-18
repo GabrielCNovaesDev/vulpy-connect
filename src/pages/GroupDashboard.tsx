@@ -275,6 +275,14 @@ export default function GroupDashboard() {
           <TabsTrigger value="active">Ativos ({activeEvents.length})</TabsTrigger>
           <TabsTrigger value="draft">Rascunhos ({draftEvents.length})</TabsTrigger>
           <TabsTrigger value="completed">Concluídos ({completedEvents.length})</TabsTrigger>
+          <TabsTrigger value="internal">
+            <Lock className="h-4 w-4 mr-1.5" />
+            Internos ({internalEvents.length})
+          </TabsTrigger>
+          <TabsTrigger value="achievements">
+            <Trophy className="h-4 w-4 mr-1.5" />
+            Conquistas
+          </TabsTrigger>
           <TabsTrigger value="templates">
             <BookTemplate className="h-4 w-4 mr-1.5" />
             Templates
