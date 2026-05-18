@@ -63,6 +63,7 @@ export function TeamTab({ groupId }: TeamTabProps) {
   const [foundProfile, setFoundProfile] = useState<FoundProfile | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [inviteRole, setInviteRole] = useState<'admin' | 'member'>('admin');
   const [removeTarget, setRemoveTarget] = useState<Member | null>(null);
 
   useEffect(() => {
