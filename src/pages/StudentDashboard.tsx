@@ -16,6 +16,7 @@ import { ptBR } from 'date-fns/locale';
 import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkles, Hourglass, X, Flame } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { CurriculumExport } from '@/components/student/CurriculumExport';
+import { SeasonalTitlesBadge } from '@/components/student/SeasonalTitlesBadge';
 
 interface Registration {
   id: string;
