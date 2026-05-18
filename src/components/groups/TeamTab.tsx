@@ -316,9 +316,37 @@ export function TeamTab({ groupId }: TeamTabProps) {
                 </CardContent>
               </Card>
             )}
-          </div>
 
-          <DialogFooter>
+            {foundProfile && (
+              <div className="space-y-2">
+                <Label className="text-sm">Nível de acesso</Label>
+                <RadioGroup
+                  value={inviteRole}
+                  onValueChange={(v) => setInviteRole(v as 'admin' | 'member')}
+                  className="space-y-2"
+                >
+                  <div className="flex items-start gap-2 rounded-md border border-border/50 p-3">
+                    <RadioGroupItem value="admin" id="role-admin" className="mt-1" />
+                    <Label htmlFor="role-admin" className="cursor-pointer font-normal">
+                      <span className="font-medium">Admin</span>
+                      <p className="text-xs text-muted-foreground">
+                        Pode criar, editar e publicar eventos, e gerenciar a equipe.
+                      </p>
+                    </Label>
+                  </div>
+                  <div className="flex items-start gap-2 rounded-md border border-border/50 p-3">
+                    <RadioGroupItem value="member" id="role-member" className="mt-1" />
+                    <Label htmlFor="role-member" className="cursor-pointer font-normal">
+                      <span className="font-medium">Membro</span>
+                      <p className="text-xs text-muted-foreground">
+                        Acesso interno e inscrição automática em eventos. Não altera cadastro do grupo nem gerencia equipe.
+                      </p>
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+            )}
+          </div>
             <Button variant="outline" onClick={() => setInviteOpen(false)}>
               Cancelar
             </Button>
