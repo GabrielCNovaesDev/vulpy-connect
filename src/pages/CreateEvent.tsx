@@ -73,8 +73,13 @@ export default function CreateEvent() {
       workload_hours: 2,
       price: 0,
       tags: [],
+      visibility: 'public',
+      follower_discount: 0,
     },
   });
+
+  const visibility = form.watch('visibility');
+  const followerDiscount = form.watch('follower_discount') || 0;
 
   const modality = form.watch('modality');
   const selectedArea = form.watch('area');
