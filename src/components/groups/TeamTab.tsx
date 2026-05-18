@@ -32,7 +32,7 @@ import { UserPlus, Trash2, Crown, Search, Loader2 } from 'lucide-react';
 interface Member {
   id: string;
   user_id: string;
-  role: 'owner' | 'admin';
+  role: 'owner' | 'admin' | 'member';
   joined_at: string;
   profiles: {
     full_name: string;
