@@ -119,24 +119,25 @@ export function TeamTab({ groupId }: TeamTabProps) {
     const { error } = await (supabase as any).from('group_members').insert({
       group_id: groupId,
       user_id: foundProfile.id,
-      role: 'admin',
+      role: inviteRole,
       invited_by: user.id,
     });
 
     if (error) {
       toast({
         title: 'Erro',
-        description: 'Não foi possível adicionar o admin.',
+        description: 'Não foi possível adicionar a pessoa.',
         variant: 'destructive',
       });
     } else {
       toast({
-        title: 'Admin adicionado!',
-        description: `${foundProfile.full_name} agora é admin do grupo.`,
+        title: inviteRole === 'admin' ? 'Admin adicionado!' : 'Membro adicionado!',
+        description: `${foundProfile.full_name} agora faz parte da equipe e foi inscrito(a) automaticamente nos próximos eventos.`,
       });
       setInviteOpen(false);
       setSearchEmail('');
       setFoundProfile(null);
+      setInviteRole('admin');
       fetchMembers();
     }
     setAdding(false);
