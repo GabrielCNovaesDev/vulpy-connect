@@ -261,6 +261,32 @@ export type Database = {
           },
         ]
       }
+      event_follower_discounts: {
+        Row: {
+          created_at: string
+          discount_percent: number
+          event_id: string
+        }
+        Insert: {
+          created_at?: string
+          discount_percent: number
+          event_id: string
+        }
+        Update: {
+          created_at?: string
+          discount_percent?: number
+          event_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_follower_discounts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_ratings: {
         Row: {
           comment: string | null
@@ -305,6 +331,7 @@ export type Database = {
       }
       event_registrations: {
         Row: {
+          auto_enrolled: boolean
           checked_in: boolean | null
           checked_in_at: string | null
           event_id: string
@@ -315,6 +342,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          auto_enrolled?: boolean
           checked_in?: boolean | null
           checked_in_at?: string | null
           event_id: string
@@ -325,6 +353,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          auto_enrolled?: boolean
           checked_in?: boolean | null
           checked_in_at?: string | null
           event_id?: string
@@ -464,6 +493,7 @@ export type Database = {
           title: string
           transmission_link: string | null
           updated_at: string
+          visibility: Database["public"]["Enums"]["event_visibility"]
           workload_hours: number
         }
         Insert: {
@@ -483,6 +513,7 @@ export type Database = {
           title: string
           transmission_link?: string | null
           updated_at?: string
+          visibility?: Database["public"]["Enums"]["event_visibility"]
           workload_hours?: number
         }
         Update: {
@@ -502,6 +533,7 @@ export type Database = {
           title?: string
           transmission_link?: string | null
           updated_at?: string
+          visibility?: Database["public"]["Enums"]["event_visibility"]
           workload_hours?: number
         }
         Relationships: [
@@ -513,6 +545,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      group_achievements: {
+        Row: {
+          created_at: string
+          criteria: Json
+          description: string
+          icon: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          criteria: Json
+          description: string
+          icon: string
+          id: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          criteria?: Json
+          description?: string
+          icon?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
       }
       group_followers: {
         Row: {
@@ -759,6 +818,80 @@ export type Database = {
           },
         ]
       }
+      seasonal_titles: {
+        Row: {
+          awarded_at: string
+          checkins_count: number
+          id: string
+          period_end: string
+          period_start: string
+          title_key: string
+          user_id: string
+        }
+        Insert: {
+          awarded_at?: string
+          checkins_count?: number
+          id?: string
+          period_end: string
+          period_start: string
+          title_key: string
+          user_id: string
+        }
+        Update: {
+          awarded_at?: string
+          checkins_count?: number
+          id?: string
+          period_end?: string
+          period_start?: string
+          title_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seasonal_titles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_group_achievements: {
+        Row: {
+          achievement_id: string
+          earned_at: string
+          id: string
+          study_group_id: string
+        }
+        Insert: {
+          achievement_id: string
+          earned_at?: string
+          id?: string
+          study_group_id: string
+        }
+        Update: {
+          achievement_id?: string
+          earned_at?: string
+          id?: string
+          study_group_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_group_achievements_achievement_id_fkey"
+            columns: ["achievement_id"]
+            isOneToOne: false
+            referencedRelation: "group_achievements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_group_achievements_study_group_id_fkey"
+            columns: ["study_group_id"]
+            isOneToOne: false
+            referencedRelation: "study_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_groups: {
         Row: {
           area: string
@@ -959,6 +1092,14 @@ export type Database = {
         Returns: number
       }
       calculate_level: { Args: { xp: number }; Returns: number }
+      can_manage_group: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
+      compute_top_viewer: {
+        Args: { p_end: string; p_start: string; p_title_key: string }
+        Returns: undefined
+      }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
@@ -1037,6 +1178,10 @@ export type Database = {
           read_ct: number
         }[]
       }
+      recompute_group_achievements: {
+        Args: { p_group_id: string }
+        Returns: undefined
+      }
       register_for_event: {
         Args: {
           p_event_id: string
@@ -1055,6 +1200,7 @@ export type Database = {
         | "ongoing"
         | "completed"
         | "cancelled"
+      event_visibility: "public" | "internal"
       user_type: "student" | "study_group"
     }
     CompositeTypes: {
@@ -1185,6 +1331,7 @@ export const Constants = {
     Enums: {
       event_modality: ["presencial", "online", "hibrido"],
       event_status: ["draft", "published", "ongoing", "completed", "cancelled"],
+      event_visibility: ["public", "internal"],
       user_type: ["student", "study_group"],
     },
   },
