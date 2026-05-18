@@ -35,6 +35,7 @@ interface Event {
   modality: string;
   max_participants: number | null;
   cover_image_url: string | null;
+  visibility?: 'public' | 'internal';
   registrations_count?: number;
   waitlist_count?: number;
 }
