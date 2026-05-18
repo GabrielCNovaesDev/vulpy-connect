@@ -211,6 +211,7 @@ export default function StudentDashboard() {
           <p className="text-muted-foreground">
             Acompanhe seus eventos e certificados
           </p>
+          {user && <div className="mt-3"><SeasonalTitlesBadge userId={user.id} /></div>}
         </div>
         {user && (
           <div className="flex flex-wrap gap-2">
