@@ -18,11 +18,12 @@ import {
 } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass, BookTemplate, UsersRound, MessageSquare } from 'lucide-react';
+import { Plus, Calendar, Users, Award, Eye, CheckCircle, Settings, BarChart3, Hourglass, BookTemplate, UsersRound, MessageSquare, Lock, Trophy } from 'lucide-react';
 import { GroupAnalytics } from '@/components/groups/GroupAnalytics';
 import { WaitlistDialog } from '@/components/events/WaitlistDialog';
 import { TemplatesTab } from '@/components/groups/TemplatesTab';
 import { TeamTab } from '@/components/groups/TeamTab';
+import { GroupAchievementsTab } from '@/components/groups/GroupAchievementsTab';
 
 interface Event {
   id: string;
@@ -34,6 +35,7 @@ interface Event {
   modality: string;
   max_participants: number | null;
   cover_image_url: string | null;
+  visibility?: 'public' | 'internal';
   registrations_count?: number;
   waitlist_count?: number;
 }
@@ -173,9 +175,11 @@ export default function GroupDashboard() {
     fetchEvents();
   };
 
-  const activeEvents = events.filter((e) => ['published', 'ongoing'].includes(e.status));
-  const draftEvents = events.filter((e) => e.status === 'draft');
-  const completedEvents = events.filter((e) => e.status === 'completed');
+  const publicEvents = events.filter((e) => (e.visibility ?? 'public') === 'public');
+  const internalEvents = events.filter((e) => e.visibility === 'internal');
+  const activeEvents = publicEvents.filter((e) => ['published', 'ongoing'].includes(e.status));
+  const draftEvents = publicEvents.filter((e) => e.status === 'draft');
+  const completedEvents = publicEvents.filter((e) => e.status === 'completed');
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -271,6 +275,14 @@ export default function GroupDashboard() {
           <TabsTrigger value="active">Ativos ({activeEvents.length})</TabsTrigger>
           <TabsTrigger value="draft">Rascunhos ({draftEvents.length})</TabsTrigger>
           <TabsTrigger value="completed">Concluídos ({completedEvents.length})</TabsTrigger>
+          <TabsTrigger value="internal">
+            <Lock className="h-4 w-4 mr-1.5" />
+            Internos ({internalEvents.length})
+          </TabsTrigger>
+          <TabsTrigger value="achievements">
+            <Trophy className="h-4 w-4 mr-1.5" />
+            Conquistas
+          </TabsTrigger>
           <TabsTrigger value="templates">
             <BookTemplate className="h-4 w-4 mr-1.5" />
             Templates
@@ -445,6 +457,69 @@ export default function GroupDashboard() {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="internal">
+          <Card className="border-border/50 mb-4">
+            <CardContent className="p-4 flex items-start gap-3">
+              <Lock className="h-5 w-5 text-primary mt-0.5" />
+              <div className="text-sm">
+                <p className="font-medium">Eventos internos (reuniões do grupo)</p>
+                <p className="text-muted-foreground">
+                  Só a equipe vê. Membros já entram inscritos automaticamente. Não notifica seguidores nem aparece em /eventos.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+          {internalEvents.length === 0 ? (
+            <Card className="border-border/50">
+              <CardContent className="py-12 text-center">
+                <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-semibold mb-2">Nenhum evento interno</h3>
+                <p className="text-muted-foreground mb-4">
+                  Crie reuniões privadas do grupo a partir de "Criar Evento" marcando a opção <strong>Interno</strong>.
+                </p>
+                <Button asChild className="gradient-primary">
+                  <Link to="/grupo/criar-evento">Criar Evento</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4">
+              {internalEvents.map((event) => (
+                <Card key={event.id} className="border-border/50">
+                  <CardContent className="p-4 flex items-center justify-between gap-4 flex-wrap">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <h3 className="font-semibold">{event.title}</h3>
+                        {getStatusBadge(event.status)}
+                        <Badge variant="outline" className="border-primary/40">
+                          <Lock className="h-3 w-3 mr-1" />
+                          Interno
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {format(new Date(event.event_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                        {' '}• {event.registrations_count} inscritos
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to={`/grupo/editar-evento/${event.id}`}>Editar</Link>
+                      </Button>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to={`/evento/${event.id}`}>Abrir</Link>
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="achievements">
+          <GroupAchievementsTab studyGroupId={studyGroup?.id} />
         </TabsContent>
 
         <TabsContent value="templates">

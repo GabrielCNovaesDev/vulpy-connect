@@ -6,6 +6,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Dialog,
@@ -32,7 +34,7 @@ import { UserPlus, Trash2, Crown, Search, Loader2 } from 'lucide-react';
 interface Member {
   id: string;
   user_id: string;
-  role: 'owner' | 'admin';
+  role: 'owner' | 'admin' | 'member';
   joined_at: string;
   profiles: {
     full_name: string;
@@ -63,6 +65,7 @@ export function TeamTab({ groupId }: TeamTabProps) {
   const [foundProfile, setFoundProfile] = useState<FoundProfile | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [inviteRole, setInviteRole] = useState<'admin' | 'member'>('admin');
   const [removeTarget, setRemoveTarget] = useState<Member | null>(null);
 
   useEffect(() => {
@@ -118,24 +121,25 @@ export function TeamTab({ groupId }: TeamTabProps) {
     const { error } = await (supabase as any).from('group_members').insert({
       group_id: groupId,
       user_id: foundProfile.id,
-      role: 'admin',
+      role: inviteRole,
       invited_by: user.id,
     });
 
     if (error) {
       toast({
         title: 'Erro',
-        description: 'Não foi possível adicionar o admin.',
+        description: 'Não foi possível adicionar a pessoa.',
         variant: 'destructive',
       });
     } else {
       toast({
-        title: 'Admin adicionado!',
-        description: `${foundProfile.full_name} agora é admin do grupo.`,
+        title: inviteRole === 'admin' ? 'Admin adicionado!' : 'Membro adicionado!',
+        description: `${foundProfile.full_name} agora faz parte da equipe e foi inscrito(a) automaticamente nos próximos eventos.`,
       });
       setInviteOpen(false);
       setSearchEmail('');
       setFoundProfile(null);
+      setInviteRole('admin');
       fetchMembers();
     }
     setAdding(false);
@@ -184,7 +188,7 @@ export function TeamTab({ groupId }: TeamTabProps) {
         </div>
         <Button onClick={() => setInviteOpen(true)} className="gradient-primary">
           <UserPlus className="h-4 w-4 mr-2" />
-          Convidar Admin
+          Adicionar à equipe
         </Button>
       </div>
 
@@ -218,8 +222,12 @@ export function TeamTab({ groupId }: TeamTabProps) {
                           <Crown className="h-3 w-3 mr-1" />
                           Dono
                         </Badge>
-                      ) : (
+                      ) : member.role === 'admin' ? (
                         <Badge variant="secondary">Admin</Badge>
+                      ) : (
+                        <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
+                          Membro
+                        </Badge>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground truncate">
@@ -230,7 +238,7 @@ export function TeamTab({ groupId }: TeamTabProps) {
                     </p>
                   </div>
                 </div>
-                {member.role === 'admin' && member.user_id !== user?.id && (
+                {member.role !== 'owner' && member.user_id !== user?.id && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -261,9 +269,9 @@ export function TeamTab({ groupId }: TeamTabProps) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Convidar Admin</DialogTitle>
+            <DialogTitle>Adicionar à equipe</DialogTitle>
             <DialogDescription>
-              Busque um usuário cadastrado pelo email e adicione como admin do grupo.
+              Busque um usuário cadastrado e escolha o nível de acesso na equipe do grupo.
             </DialogDescription>
           </DialogHeader>
 
@@ -310,6 +318,36 @@ export function TeamTab({ groupId }: TeamTabProps) {
                 </CardContent>
               </Card>
             )}
+
+            {foundProfile && (
+              <div className="space-y-2">
+                <Label className="text-sm">Nível de acesso</Label>
+                <RadioGroup
+                  value={inviteRole}
+                  onValueChange={(v) => setInviteRole(v as 'admin' | 'member')}
+                  className="space-y-2"
+                >
+                  <div className="flex items-start gap-2 rounded-md border border-border/50 p-3">
+                    <RadioGroupItem value="admin" id="role-admin" className="mt-1" />
+                    <Label htmlFor="role-admin" className="cursor-pointer font-normal">
+                      <span className="font-medium">Admin</span>
+                      <p className="text-xs text-muted-foreground">
+                        Pode criar, editar e publicar eventos, e gerenciar a equipe.
+                      </p>
+                    </Label>
+                  </div>
+                  <div className="flex items-start gap-2 rounded-md border border-border/50 p-3">
+                    <RadioGroupItem value="member" id="role-member" className="mt-1" />
+                    <Label htmlFor="role-member" className="cursor-pointer font-normal">
+                      <span className="font-medium">Membro</span>
+                      <p className="text-xs text-muted-foreground">
+                        Acesso interno e inscrição automática em eventos. Não altera cadastro do grupo nem gerencia equipe.
+                      </p>
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+            )}
           </div>
 
           <DialogFooter>
@@ -321,7 +359,7 @@ export function TeamTab({ groupId }: TeamTabProps) {
               disabled={!foundProfile || adding}
               className="gradient-primary"
             >
-              {adding ? 'Adicionando...' : 'Adicionar como Admin'}
+              {adding ? 'Adicionando...' : inviteRole === 'admin' ? 'Adicionar como Admin' : 'Adicionar como Membro'}
             </Button>
           </DialogFooter>
         </DialogContent>
