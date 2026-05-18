@@ -533,6 +533,54 @@ export default function CreateEvent() {
               </p>
             </div>
 
+            {/* Visibility */}
+            <div className="rounded-lg border border-border/50 bg-muted/30 p-4 space-y-3">
+              <Label className="text-base">Visibilidade do evento</Label>
+              <RadioGroup
+                value={visibility}
+                onValueChange={(v) => form.setValue('visibility', v as 'public' | 'internal')}
+                className="space-y-2"
+              >
+                <div className="flex items-start gap-2">
+                  <RadioGroupItem value="public" id="vis-public" className="mt-1" />
+                  <Label htmlFor="vis-public" className="cursor-pointer font-normal">
+                    <span className="font-medium">Público</span>
+                    <p className="text-xs text-muted-foreground">Aparece em /eventos e notifica seguidores.</p>
+                  </Label>
+                </div>
+                <div className="flex items-start gap-2">
+                  <RadioGroupItem value="internal" id="vis-internal" className="mt-1" />
+                  <Label htmlFor="vis-internal" className="cursor-pointer font-normal">
+                    <span className="font-medium">Interno (reunião do grupo)</span>
+                    <p className="text-xs text-muted-foreground">
+                      Visível só para a equipe do grupo. Não notifica seguidores. Não gera certificado público.
+                    </p>
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            {/* Follower discount (only public + paid) */}
+            {visibility === 'public' && Number(form.watch('price') || 0) > 0 && (
+              <div className="space-y-2">
+                <Label htmlFor="follower_discount">Desconto para seguidores (%)</Label>
+                <Input
+                  id="follower_discount"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  placeholder="0"
+                  {...form.register('follower_discount')}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {followerDiscount > 0
+                    ? `Seguidores pagam R$ ${(Number(form.watch('price')) * (1 - followerDiscount / 100)).toFixed(2)} em vez de R$ ${Number(form.watch('price')).toFixed(2)}.`
+                    : 'Defina um % para incentivar quem já segue o grupo.'}
+                </p>
+              </div>
+            )}
+
             {/* Save as template */}
             {!isEditMode && (
               <div className="rounded-lg border border-border/50 bg-muted/30 p-4 space-y-3">
