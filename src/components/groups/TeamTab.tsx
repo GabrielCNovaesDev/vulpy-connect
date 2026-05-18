@@ -347,6 +347,8 @@ export function TeamTab({ groupId }: TeamTabProps) {
               </div>
             )}
           </div>
+
+          <DialogFooter>
             <Button variant="outline" onClick={() => setInviteOpen(false)}>
               Cancelar
             </Button>
@@ -355,7 +357,7 @@ export function TeamTab({ groupId }: TeamTabProps) {
               disabled={!foundProfile || adding}
               className="gradient-primary"
             >
-              {adding ? 'Adicionando...' : 'Adicionar como Admin'}
+              {adding ? 'Adicionando...' : inviteRole === 'admin' ? 'Adicionar como Admin' : 'Adicionar como Membro'}
             </Button>
           </DialogFooter>
         </DialogContent>
