@@ -267,9 +267,9 @@ export function TeamTab({ groupId }: TeamTabProps) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Convidar Admin</DialogTitle>
+            <DialogTitle>Adicionar à equipe</DialogTitle>
             <DialogDescription>
-              Busque um usuário cadastrado pelo email e adicione como admin do grupo.
+              Busque um usuário cadastrado e escolha o nível de acesso na equipe do grupo.
             </DialogDescription>
           </DialogHeader>
 
