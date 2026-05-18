@@ -186,7 +186,7 @@ export function TeamTab({ groupId }: TeamTabProps) {
         </div>
         <Button onClick={() => setInviteOpen(true)} className="gradient-primary">
           <UserPlus className="h-4 w-4 mr-2" />
-          Convidar Admin
+          Adicionar à equipe
         </Button>
       </div>
 
