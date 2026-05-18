@@ -35,6 +35,8 @@ import {
 import { cn } from '@/lib/utils';
 import { LinkedInShareButton } from '@/components/social/LinkedInShareButton';
 import { SubcategoryBadges } from '@/components/events/SubcategoryBadges';
+import { createPaymentPreference } from '@/integrations/mercadopago/client';
+import { MercadoPagoCheckout } from '@/integrations/mercadopago/MercadoPagoCheckout';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -82,6 +84,8 @@ export default function EventDetails() {
   const [processing, setProcessing] = useState(false);
   const [waitlistPosition, setWaitlistPosition] = useState<number | null>(null);
   const [waitlistCount, setWaitlistCount] = useState(0);
+  const [preferenceId, setPreferenceId] = useState<string | null>(null);
+  const [loadingPreference, setLoadingPreference] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -210,6 +214,21 @@ export default function EventDetails() {
 
     if (!isFree) {
       setShowPaymentModal(true);
+      setLoadingPreference(true);
+      setPreferenceId(null);
+      try {
+        const pref = await createPaymentPreference(event.id);
+        setPreferenceId(pref.preferenceId);
+      } catch (err: any) {
+        toast({
+          title: 'Erro ao iniciar pagamento',
+          description: err.message || 'Tente novamente.',
+          variant: 'destructive',
+        });
+        setShowPaymentModal(false);
+      } finally {
+        setLoadingPreference(false);
+      }
       return;
     }
 
@@ -582,10 +601,10 @@ export default function EventDetails() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CreditCard className="h-5 w-5 text-primary" />
-              Simular Pagamento
+              Pagamento
             </DialogTitle>
             <DialogDescription>
-              Este é um ambiente de simulação. Clique em confirmar para simular o pagamento e confirmar sua inscrição.
+              Finalize o pagamento para confirmar sua inscrição no evento.
             </DialogDescription>
           </DialogHeader>
 
@@ -600,18 +619,21 @@ export default function EventDetails() {
                 <span className="font-bold text-lg">R$ {Number(event.price).toFixed(2)}</span>
               </div>
             </div>
+
+            <div className="mt-4">
+              {loadingPreference ? (
+                <div className="flex items-center justify-center py-6">
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : preferenceId ? (
+                <MercadoPagoCheckout preferenceId={preferenceId} />
+              ) : null}
+            </div>
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowPaymentModal(false)}>
               Cancelar
-            </Button>
-            <Button
-              className="gradient-primary"
-              onClick={processRegistration}
-              disabled={processing}
-            >
-              {processing ? 'Processando...' : 'Confirmar Pagamento'}
             </Button>
           </DialogFooter>
         </DialogContent>
