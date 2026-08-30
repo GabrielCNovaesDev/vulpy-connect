@@ -133,34 +133,13 @@ export default function GroupDashboard() {
 
       // Send "certificate ready" email to each participant
       if (insertedCerts && insertedCerts.length > 0) {
-        const { data: profiles } = await (supabase as any).rpc(
-          'get_event_participant_contacts',
-          { p_event_id: selectedEvent.id },
+        const { error: emailError } = await supabase.functions.invoke(
+          'send-certificate-emails',
+          { body: { eventId: selectedEvent.id } },
         );
-
-        const profileMap = new Map(
-          ((profiles as Array<{ id: string; full_name: string; email: string }> | null) ?? []).map((p) => [p.id, p]),
-        );
-
-        await Promise.allSettled(
-          insertedCerts.map((cert) => {
-            const profile = profileMap.get(cert.user_id);
-            if (!profile?.email) return Promise.resolve();
-            return supabase.functions.invoke('send-transactional-email', {
-              body: {
-                templateName: 'certificate-ready',
-                recipientEmail: profile.email,
-                idempotencyKey: `cert-ready-${cert.id}`,
-                templateData: {
-                  userName: profile.full_name,
-                  eventTitle: selectedEvent.title,
-                  workloadHours: selectedEvent.workload_hours,
-                  certificateUrl: `${window.location.origin}/certificado/${cert.id}`,
-                },
-              },
-            });
-          }),
-        );
+        if (emailError) {
+          console.error('Failed to send certificate emails', emailError);
+        }
       }
     }
 
