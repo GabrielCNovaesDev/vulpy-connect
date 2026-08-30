@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
 
   const { data: event, error: eventError } = await supabase
     .from('events')
-    .select('id, title, workload_hours, group_id')
+    .select('id, title, workload_hours, study_group_id')
     .eq('id', eventId)
     .maybeSingle()
 
@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
   // Only someone who manages the event's group may trigger these emails.
   const { data: canManage, error: permError } = await supabase.rpc(
     'can_manage_group',
-    { p_group_id: event.group_id, p_user_id: user.id }
+    { _group_id: event.study_group_id, _user_id: user.id }
   )
 
   if (permError) {
