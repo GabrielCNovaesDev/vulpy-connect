@@ -278,7 +278,7 @@ export default function CreateEvent() {
       workload_hours: data.workload_hours,
       price: data.price,
       max_participants: data.max_participants || null,
-      cover_image_url: data.cover_image_url || null,
+      cover_image_url: coverImageUrl,
       visibility: data.visibility,
       status: (publish ? 'published' : 'draft') as 'published' | 'draft',
     };
