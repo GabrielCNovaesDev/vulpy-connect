@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate, ImagePlus, X } from 'lucide-react';
 import { EVENT_AREAS, MAX_SUBCATEGORIES } from '@/lib/constants';
 import { SubcategorySelector } from '@/components/events/SubcategorySelector';
 import { TemplatePickerDialog, type EventTemplate } from '@/components/events/TemplatePickerDialog';
@@ -80,7 +80,7 @@ export default function CreateEvent() {
   const { eventId } = useParams<{ eventId: string }>();
   const [searchParams] = useSearchParams();
   const templateIdFromUrl = searchParams.get('template');
-  const { studyGroup } = useAuth();
+  const { studyGroup, user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [loadingEvent, setLoadingEvent] = useState(!!eventId);
