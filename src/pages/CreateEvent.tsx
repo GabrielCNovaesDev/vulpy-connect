@@ -301,6 +301,9 @@ export default function CreateEvent() {
       max_participants: data.max_participants || null,
       cover_image_url: coverImageUrl,
       visibility: data.visibility,
+      faq: faq
+        .map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }))
+        .filter((f) => f.question && f.answer),
       status: (publish ? 'published' : 'draft') as 'published' | 'draft',
     };
 
