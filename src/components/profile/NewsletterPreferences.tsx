@@ -139,37 +139,29 @@ export function NewsletterPreferences({
                 </p>
               </div>
               <ScrollArea className="h-72">
-                <div className="p-2 space-y-3">
-                  {grouped.map((course) => (
-                    <div key={course.id} className="space-y-1">
-                      <p className="text-xs font-semibold text-muted-foreground px-3 py-1">
-                        {course.icon} {course.label}
-                      </p>
-                      {course.areas.map((area) => {
-                        const isSelected = areas.includes(area.id);
-                        const isDisabled = !isSelected && isAtLimit;
-                        return (
-                          <button
-                            key={area.id}
-                            type="button"
-                            onClick={() => toggleArea(area.id)}
-                            disabled={isDisabled}
-                            className={cn(
-                              'w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors',
-                              isSelected
-                                ? 'bg-primary/10 text-primary'
-                                : 'hover:bg-muted',
-                              isDisabled && 'opacity-50 cursor-not-allowed',
-                            )}
-                          >
-                            <span>{area.label}</span>
-                            {isSelected && <Check className="h-4 w-4" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
+                <div className="p-2 space-y-1">
+                  {EVENT_AREAS.map((area) => {
+                    const isSelected = areas.includes(area.id);
+                    const isDisabled = !isSelected && isAtLimit;
+                    return (
+                      <button
+                        key={area.id}
+                        type="button"
+                        onClick={() => toggleArea(area.id)}
+                        disabled={isDisabled}
+                        className={cn(
+                          'w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors',
+                          isSelected ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
+                          isDisabled && 'opacity-50 cursor-not-allowed',
+                        )}
+                      >
+                        <span>{area.icon} {area.label}</span>
+                        {isSelected && <Check className="h-4 w-4" />}
+                      </button>
+                    );
+                  })}
                 </div>
+
               </ScrollArea>
             </PopoverContent>
           </Popover>
