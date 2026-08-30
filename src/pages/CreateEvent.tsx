@@ -47,6 +47,30 @@ const eventSchema = z.object({
 }, {
   message: 'A data e hora do evento devem ser no futuro',
   path: ['event_date'],
+}).superRefine((data, ctx) => {
+  const link = data.transmission_link?.trim();
+  if ((data.modality === 'online' || data.modality === 'hibrido')) {
+    if (!link) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Link de transmissão é obrigatório para eventos online',
+        path: ['transmission_link'],
+      });
+    } else if (!/^https?:\/\/.+/i.test(link)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Informe um link válido (ex.: https://meet.google.com/...)',
+        path: ['transmission_link'],
+      });
+    }
+  }
+  if ((data.modality === 'presencial' || data.modality === 'hibrido') && !data.location?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Endereço é obrigatório para eventos presenciais',
+      path: ['location'],
+    });
+  }
 });
 
 type EventForm = z.infer<typeof eventSchema>;
@@ -454,13 +478,16 @@ export default function CreateEvent() {
               <div className="space-y-2">
                 <Label htmlFor="location">
                   <MapPin className="h-4 w-4 inline mr-1" />
-                  Local
+                  Local *
                 </Label>
                 <Input
                   id="location"
                   placeholder="Endereço do evento"
                   {...form.register('location')}
                 />
+                {form.formState.errors.location && (
+                  <p className="text-sm text-destructive">{form.formState.errors.location.message}</p>
+                )}
               </div>
             )}
 
@@ -468,13 +495,16 @@ export default function CreateEvent() {
               <div className="space-y-2">
                 <Label htmlFor="transmission_link">
                   <Video className="h-4 w-4 inline mr-1" />
-                  Link da Transmissão
+                  Link da Transmissão *
                 </Label>
                 <Input
                   id="transmission_link"
                   placeholder="https://zoom.us/... ou https://meet.google.com/..."
                   {...form.register('transmission_link')}
                 />
+                {form.formState.errors.transmission_link && (
+                  <p className="text-sm text-destructive">{form.formState.errors.transmission_link.message}</p>
+                )}
               </div>
             )}
 
