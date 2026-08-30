@@ -410,6 +410,12 @@ export default function StudentDashboard() {
         );
       })()}
 
+      {user && (
+        <div className="mb-6">
+          <MyGroupsList userId={user.id} />
+        </div>
+      )}
+
       <Tabs defaultValue="upcoming" className="space-y-6">
         <TabsList className="w-full overflow-x-auto h-auto gap-1 p-1">
           <TabsTrigger value="upcoming">Próximos Eventos ({upcomingEvents.length})</TabsTrigger>
