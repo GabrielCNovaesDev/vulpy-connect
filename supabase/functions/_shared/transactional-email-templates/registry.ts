@@ -14,6 +14,7 @@ import { template as eventReminder24h } from './event-reminder-24h.tsx'
 import { template as certificateReady } from './certificate-ready.tsx'
 import { template as welcome } from './welcome.tsx'
 import { template as weeklyNewsletter } from './weekly-newsletter.tsx'
+import { template as newEventAnnouncement } from './new-event-announcement.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'event-registration-confirmed': eventRegistrationConfirmed,
@@ -21,4 +22,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'certificate-ready': certificateReady,
   'welcome': welcome,
   'weekly-newsletter': weeklyNewsletter,
+  'new-event-announcement': newEventAnnouncement,
 }
