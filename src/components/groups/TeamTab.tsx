@@ -52,9 +52,10 @@ interface FoundProfile {
 
 interface TeamTabProps {
   groupId: string;
+  canManage?: boolean;
 }
 
-export function TeamTab({ groupId }: TeamTabProps) {
+export function TeamTab({ groupId, canManage = true }: TeamTabProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [members, setMembers] = useState<Member[]>([]);
