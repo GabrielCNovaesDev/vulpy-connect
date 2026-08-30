@@ -307,6 +307,17 @@ export default function StudentPortfolio() {
         </CardContent>
       </Card>
 
+      {/* Study groups */}
+      {userId && (
+        <section className="mb-8">
+          <MyGroupsList
+            userId={userId}
+            title="Grupos de estudo"
+            emptyMessage="Este estudante ainda não faz parte de nenhum grupo."
+          />
+        </section>
+      )}
+
       {/* Certificates */}
       <section className="mb-8">
         <h2 className="text-xl font-display font-bold mb-4 flex items-center gap-2">
