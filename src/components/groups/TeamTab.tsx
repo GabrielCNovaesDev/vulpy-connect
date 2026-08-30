@@ -184,13 +184,17 @@ export function TeamTab({ groupId, canManage = true }: TeamTabProps) {
         <div>
           <h2 className="text-xl font-semibold">Equipe do grupo</h2>
           <p className="text-sm text-muted-foreground">
-            Gerencie quem pode administrar o grupo e os eventos.
+            {canManage
+              ? 'Gerencie quem pode administrar o grupo e os eventos.'
+              : 'Conheça quem faz parte da equipe do grupo.'}
           </p>
         </div>
-        <Button onClick={() => setInviteOpen(true)} className="gradient-primary">
-          <UserPlus className="h-4 w-4 mr-2" />
-          Adicionar à equipe
-        </Button>
+        {canManage && (
+          <Button onClick={() => setInviteOpen(true)} className="gradient-primary">
+            <UserPlus className="h-4 w-4 mr-2" />
+            Adicionar à equipe
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -202,9 +206,12 @@ export function TeamTab({ groupId, canManage = true }: TeamTabProps) {
       ) : (
         <div className="grid gap-3">
           {members.map((member) => (
-            <Card key={member.id} className="border-border/50">
+            <Card key={member.id} className="border-border/50 hover:shadow-md transition-shadow">
               <CardContent className="p-4 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+                <Link
+                  to={`/aluno/${member.user_id}`}
+                  className="flex items-center gap-3 min-w-0 flex-1 group"
+                >
                   <Avatar className="h-11 w-11">
                     <AvatarImage src={member.profiles?.avatar_url || undefined} />
                     <AvatarFallback>
@@ -215,7 +222,7 @@ export function TeamTab({ groupId, canManage = true }: TeamTabProps) {
                   </Avatar>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-medium truncate">
+                      <p className="font-medium truncate group-hover:text-primary transition-colors">
                         {member.profiles?.full_name || 'Usuário'}
                       </p>
                       {member.role === 'owner' ? (
@@ -238,8 +245,9 @@ export function TeamTab({ groupId, canManage = true }: TeamTabProps) {
                       })}
                     </p>
                   </div>
-                </div>
-                {member.role !== 'owner' && member.user_id !== user?.id && (
+                </Link>
+                {canManage && member.role !== 'owner' && member.user_id !== user?.id && (
+
                   <Button
                     variant="ghost"
                     size="sm"
