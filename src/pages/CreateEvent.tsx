@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate, ImagePlus, X } from 'lucide-react';
 import { EVENT_AREAS, MAX_SUBCATEGORIES } from '@/lib/constants';
 import { SubcategorySelector } from '@/components/events/SubcategorySelector';
 import { TemplatePickerDialog, type EventTemplate } from '@/components/events/TemplatePickerDialog';
@@ -80,13 +80,49 @@ export default function CreateEvent() {
   const { eventId } = useParams<{ eventId: string }>();
   const [searchParams] = useSearchParams();
   const templateIdFromUrl = searchParams.get('template');
-  const { studyGroup } = useAuth();
+  const { studyGroup, user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [loadingEvent, setLoadingEvent] = useState(!!eventId);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [saveAsTemplate, setSaveAsTemplate] = useState(false);
   const [templateName, setTemplateName] = useState('');
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+
+  const handleCoverFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: 'Arquivo inválido',
+        description: 'Selecione apenas arquivos de imagem (PNG, JPG, etc.).',
+        variant: 'destructive',
+      });
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: 'Imagem muito grande',
+        description: 'A imagem deve ter no máximo 5MB.',
+        variant: 'destructive',
+      });
+      e.target.value = '';
+      return;
+    }
+
+    setCoverFile(file);
+    setCoverPreview(URL.createObjectURL(file));
+  };
+
+  const clearCoverFile = () => {
+    setCoverFile(null);
+    setCoverPreview(null);
+    form.setValue('cover_image_url', '');
+  };
 
   const isEditMode = !!eventId;
 
@@ -158,6 +194,8 @@ export default function CreateEvent() {
         follower_discount: discountRow?.discount_percent || 0,
       });
 
+      if (data.cover_image_url) setCoverPreview(data.cover_image_url);
+
       setLoadingEvent(false);
     };
 
@@ -201,6 +239,31 @@ export default function CreateEvent() {
 
     setLoading(true);
 
+    // Upload cover image file if a new one was selected
+    let coverImageUrl = data.cover_image_url || null;
+    if (coverFile && user) {
+      const fileExt = coverFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const fileName = `${user.id}/event-cover-${Date.now()}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, coverFile, { upsert: true });
+
+      if (uploadError) {
+        setLoading(false);
+        toast({
+          title: 'Erro ao enviar imagem',
+          description: uploadError.message,
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+      coverImageUrl = publicUrl;
+    }
+
     const eventDateTime = new Date(`${data.event_date}T${data.event_time}`);
 
     const eventData: any = {
@@ -215,7 +278,7 @@ export default function CreateEvent() {
       workload_hours: data.workload_hours,
       price: data.price,
       max_participants: data.max_participants || null,
-      cover_image_url: data.cover_image_url || null,
+      cover_image_url: coverImageUrl,
       visibility: data.visibility,
       status: (publish ? 'published' : 'draft') as 'published' | 'draft',
     };
@@ -552,15 +615,46 @@ export default function CreateEvent() {
 
             {/* Cover Image */}
             <div className="space-y-2">
-              <Label htmlFor="cover_image_url">URL da Imagem de Capa</Label>
+              <Label htmlFor="cover_image_file">Imagem de Capa</Label>
+              {coverPreview ? (
+                <div className="relative w-full max-w-md">
+                  <img
+                    src={coverPreview}
+                    alt="Pré-visualização da capa do evento"
+                    className="w-full h-48 object-cover rounded-lg border border-border"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon"
+                    className="absolute top-2 right-2 h-8 w-8"
+                    onClick={clearCoverFile}
+                    aria-label="Remover imagem de capa"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <label
+                  htmlFor="cover_image_file"
+                  className="flex flex-col items-center justify-center w-full max-w-md h-40 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
+                >
+                  <ImagePlus className="h-8 w-8 text-muted-foreground mb-2" />
+                  <span className="text-sm text-muted-foreground">
+                    Clique para selecionar uma imagem
+                  </span>
+                  <span className="text-xs text-muted-foreground mt-1">
+                    PNG, JPG ou WEBP — máx. 5MB
+                  </span>
+                </label>
+              )}
               <Input
-                id="cover_image_url"
-                placeholder="https://..."
-                {...form.register('cover_image_url')}
+                id="cover_image_file"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleCoverFileChange}
               />
-              <p className="text-xs text-muted-foreground">
-                Cole a URL de uma imagem para usar como capa do evento
-              </p>
             </div>
 
             {/* Visibility */}
