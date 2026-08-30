@@ -310,9 +310,53 @@ export default function EventDetails() {
   const eventDate = new Date(event.event_date);
   const isPast = eventDate < new Date();
 
+  const plainDescription = (event.description || `Evento acadêmico promovido por ${event.study_groups?.name ?? 'um grupo de estudo'} na Vulpy.`)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 155);
+
+  const eventSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: event.title,
+    startDate: event.event_date,
+    eventAttendanceMode:
+      event.modality === 'online'
+        ? 'https://schema.org/OnlineEventAttendanceMode'
+        : event.modality === 'hibrido'
+          ? 'https://schema.org/MixedEventAttendanceMode'
+          : 'https://schema.org/OfflineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    description: plainDescription,
+    ...(event.cover_image_url ? { image: [event.cover_image_url] } : {}),
+    location:
+      event.modality === 'online'
+        ? { '@type': 'VirtualLocation', url: `https://vulpyacademy.com/evento/${event.id}` }
+        : { '@type': 'Place', name: event.location || 'A definir', address: event.location || 'A definir' },
+    ...(event.study_groups?.name
+      ? { organizer: { '@type': 'Organization', name: event.study_groups.name } }
+      : {}),
+    offers: {
+      '@type': 'Offer',
+      price: Number(event.price).toFixed(2),
+      priceCurrency: 'BRL',
+      availability: isPast ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+      url: `https://vulpyacademy.com/evento/${event.id}`,
+    },
+  };
+
   return (
     <div className="min-h-screen bg-background">
+      <Seo
+        title={`${event.title} | Vulpy`}
+        description={plainDescription}
+        path={`/evento/${event.id}`}
+        image={event.cover_image_url}
+        type="article"
+        jsonLd={eventSchema}
+      />
       {/* Hero */}
+
       <div className="relative h-64 md:h-80">
         <img
           src={event.cover_image_url || 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=1200&h=400&fit=crop'}
