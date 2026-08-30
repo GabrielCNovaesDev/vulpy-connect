@@ -8,6 +8,12 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Dialog,
@@ -63,6 +69,7 @@ interface Event {
   price: number;
   max_participants: number | null;
   status: string;
+  faq?: { question: string; answer: string }[] | null;
   study_groups: {
     id: string;
     name: string;
@@ -362,6 +369,24 @@ export default function EventDetails() {
                 </div>
               )}
             </section>
+
+            {Array.isArray(event.faq) && event.faq.length > 0 && (
+              <section>
+                <h2 className="text-xl font-semibold mb-4">Perguntas frequentes</h2>
+                <Accordion type="single" collapsible className="w-full">
+                  {event.faq.map((item, index) => (
+                    <AccordionItem key={index} value={`faq-${index}`}>
+                      <AccordionTrigger className="text-left">
+                        {item.question}
+                      </AccordionTrigger>
+                      <AccordionContent className="text-muted-foreground whitespace-pre-line">
+                        {item.answer}
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </section>
+            )}
 
             <section>
               <h2 className="text-xl font-semibold mb-4">Organizado por</h2>
