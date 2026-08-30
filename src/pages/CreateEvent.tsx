@@ -205,6 +205,18 @@ export default function CreateEvent() {
 
       if (data.cover_image_url) setCoverPreview(data.cover_image_url);
 
+      const loadedFaq = (data as any).faq;
+      if (Array.isArray(loadedFaq)) {
+        setFaq(
+          loadedFaq
+            .filter((f: any) => f && typeof f === 'object')
+            .map((f: any) => ({
+              question: String(f.question ?? ''),
+              answer: String(f.answer ?? ''),
+            })),
+        );
+      }
+
       setLoadingEvent(false);
     };
 
