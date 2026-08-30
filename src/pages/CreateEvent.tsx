@@ -90,6 +90,7 @@ export default function CreateEvent() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [faq, setFaq] = useState<{ question: string; answer: string }[]>([]);
+  const [originalStatus, setOriginalStatus] = useState<string | null>(null);
 
   const addFaqItem = () => setFaq((prev) => [...prev, { question: '', answer: '' }]);
   const removeFaqItem = (index: number) =>
@@ -202,6 +203,8 @@ export default function CreateEvent() {
         visibility: (data as any).visibility || 'public',
         follower_discount: discountRow?.discount_percent || 0,
       });
+
+      setOriginalStatus(data.status as string);
 
       if (data.cover_image_url) setCoverPreview(data.cover_image_url);
 
@@ -372,11 +375,22 @@ export default function CreateEvent() {
       }
     }
 
+    // Announce the event (email + in-app notifications) the first time it goes live
+    if (publish && savedEventId && (!isEditMode || originalStatus !== 'published')) {
+      const { error: announceError } = await supabase.functions.invoke(
+        'send-event-announcement',
+        { body: { eventId: savedEventId } },
+      );
+      if (announceError) {
+        console.error('Falha ao enviar avisos do evento', announceError);
+      }
+    }
+
     setLoading(false);
     toast({
       title: publish ? 'Evento publicado!' : 'Rascunho salvo!',
       description: publish
-        ? 'Seu evento já está disponível para inscrições.'
+        ? 'Seu evento já está disponível e a equipe e os seguidores foram avisados.'
         : 'Você pode editar e publicar depois.',
     });
     navigate('/grupo/dashboard');
