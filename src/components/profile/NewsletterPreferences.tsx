@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Check, X, AlertCircle, Mail } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { EVENT_AREAS, COURSES } from '@/lib/constants';
+import { EVENT_AREAS } from '@/lib/constants';
 
 const MAX_AREAS = 8;
 
@@ -30,17 +30,12 @@ export function NewsletterPreferences({
 }: NewsletterPreferencesProps) {
   const [open, setOpen] = useState(false);
 
-  const grouped = useMemo(() => {
-    return COURSES.map((course) => ({
-      ...course,
-      areas: EVENT_AREAS.filter((a) => a.course === course.id),
-    })).filter((c) => c.areas.length > 0);
-  }, []);
-
   const isAtLimit = areas.length >= MAX_AREAS;
 
   const getAreaLabel = (id: string) =>
     EVENT_AREAS.find((a) => a.id === id)?.label ?? id;
+
+
 
   const toggleArea = (id: string) => {
     if (areas.includes(id)) {
@@ -139,37 +134,29 @@ export function NewsletterPreferences({
                 </p>
               </div>
               <ScrollArea className="h-72">
-                <div className="p-2 space-y-3">
-                  {grouped.map((course) => (
-                    <div key={course.id} className="space-y-1">
-                      <p className="text-xs font-semibold text-muted-foreground px-3 py-1">
-                        {course.icon} {course.label}
-                      </p>
-                      {course.areas.map((area) => {
-                        const isSelected = areas.includes(area.id);
-                        const isDisabled = !isSelected && isAtLimit;
-                        return (
-                          <button
-                            key={area.id}
-                            type="button"
-                            onClick={() => toggleArea(area.id)}
-                            disabled={isDisabled}
-                            className={cn(
-                              'w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors',
-                              isSelected
-                                ? 'bg-primary/10 text-primary'
-                                : 'hover:bg-muted',
-                              isDisabled && 'opacity-50 cursor-not-allowed',
-                            )}
-                          >
-                            <span>{area.label}</span>
-                            {isSelected && <Check className="h-4 w-4" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
+                <div className="p-2 space-y-1">
+                  {EVENT_AREAS.map((area) => {
+                    const isSelected = areas.includes(area.id);
+                    const isDisabled = !isSelected && isAtLimit;
+                    return (
+                      <button
+                        key={area.id}
+                        type="button"
+                        onClick={() => toggleArea(area.id)}
+                        disabled={isDisabled}
+                        className={cn(
+                          'w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors',
+                          isSelected ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
+                          isDisabled && 'opacity-50 cursor-not-allowed',
+                        )}
+                      >
+                        <span>{area.icon} {area.label}</span>
+                        {isSelected && <Check className="h-4 w-4" />}
+                      </button>
+                    );
+                  })}
                 </div>
+
               </ScrollArea>
             </PopoverContent>
           </Popover>

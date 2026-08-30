@@ -353,7 +353,7 @@ export default function CreateEvent() {
               </div>
 
               <div className="space-y-2">
-                <Label>Área *</Label>
+                <Label>Área (curso) *</Label>
                 <Select 
                   value={selectedArea} 
                   onValueChange={(v) => {
@@ -362,12 +362,12 @@ export default function CreateEvent() {
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione a área" />
+                    <SelectValue placeholder="Selecione o curso" />
                   </SelectTrigger>
                   <SelectContent>
                     {EVENT_AREAS.map((area) => (
                       <SelectItem key={area.id} value={area.id}>
-                        {area.label}
+                        {area.icon} {area.label}
                       </SelectItem>
                     ))}
                   </SelectContent>

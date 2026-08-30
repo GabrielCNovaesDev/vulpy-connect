@@ -9,29 +9,40 @@ export const COURSES = [
   { id: 'odontologia', label: 'Odontologia', icon: '🦷' },
 ] as const;
 
-export const EVENT_AREAS = [
-  { id: 'cardiologia', label: 'Cardiologia', course: 'medicina' },
-  { id: 'neurologia', label: 'Neurologia', course: 'medicina' },
-  { id: 'pediatria', label: 'Pediatria', course: 'medicina' },
-  { id: 'ortopedia', label: 'Ortopedia', course: 'medicina' },
-  { id: 'civil', label: 'Direito Civil', course: 'direito' },
-  { id: 'penal', label: 'Direito Penal', course: 'direito' },
-  { id: 'trabalhista', label: 'Direito Trabalhista', course: 'direito' },
-  { id: 'tributario', label: 'Direito Tributário', course: 'direito' },
-  { id: 'clinica-veterinaria', label: 'Clínica Veterinária', course: 'veterinaria' },
-  { id: 'cirurgia-veterinaria', label: 'Cirurgia Veterinária', course: 'veterinaria' },
-  { id: 'mecanica', label: 'Mecânica', course: 'engenharia' },
-  { id: 'civil-eng', label: 'Engenharia Civil', course: 'engenharia' },
-  { id: 'eletrica', label: 'Elétrica', course: 'engenharia' },
-  { id: 'clinica-psicologia', label: 'Clínica', course: 'psicologia' },
-  { id: 'organizacional', label: 'Organizacional', course: 'psicologia' },
-  { id: 'marketing', label: 'Marketing', course: 'administracao' },
-  { id: 'financas', label: 'Finanças', course: 'administracao' },
-  { id: 'emergencia', label: 'Emergência', course: 'enfermagem' },
-  { id: 'uti', label: 'UTI', course: 'enfermagem' },
-  { id: 'ortodontia', label: 'Ortodontia', course: 'odontologia' },
-  { id: 'endodontia', label: 'Endodontia', course: 'odontologia' },
-] as const;
+// A área de um evento é sempre um dos cursos oferecidos.
+// As especialidades ficam nas subcategorias (COURSE_SUBCATEGORIES).
+export const EVENT_AREAS = COURSES.map((c) => ({
+  id: c.id,
+  label: c.label,
+  icon: c.icon,
+  course: c.id,
+}));
+
+// Mapeamento de áreas antigas (especialidades soltas) para os cursos
+export const LEGACY_AREA_MAP: Record<string, string> = {
+  cardiologia: 'medicina',
+  neurologia: 'medicina',
+  pediatria: 'medicina',
+  ortopedia: 'medicina',
+  civil: 'direito',
+  penal: 'direito',
+  trabalhista: 'direito',
+  tributario: 'direito',
+  'clinica-veterinaria': 'veterinaria',
+  'cirurgia-veterinaria': 'veterinaria',
+  mecanica: 'engenharia',
+  'civil-eng': 'engenharia',
+  eletrica: 'engenharia',
+  'clinica-psicologia': 'psicologia',
+  organizacional: 'psicologia',
+  marketing: 'administracao',
+  financas: 'administracao',
+  emergencia: 'enfermagem',
+  uti: 'enfermagem',
+  ortodontia: 'odontologia',
+  endodontia: 'odontologia',
+};
+
 
 export const COURSE_SUBCATEGORIES: Record<string, { id: string; label: string }[]> = {
   medicina: [
@@ -164,11 +175,19 @@ export function getSubcategoriesByCourse(courseId: string): { id: string; label:
   return COURSE_SUBCATEGORIES[courseId] || [];
 }
 
-// Helper function to get course ID from area
+// Helper function to get course ID from area (com suporte a áreas antigas)
 export function getCourseFromArea(areaId: string): string | undefined {
-  const area = EVENT_AREAS.find(a => a.id === areaId);
-  return area?.course;
+  if (!areaId) return undefined;
+  if (COURSES.some((c) => c.id === areaId)) return areaId;
+  return LEGACY_AREA_MAP[areaId];
 }
+
+// Rótulo da área (curso), aceitando áreas antigas
+export function getAreaLabel(areaId: string): string {
+  const courseId = getCourseFromArea(areaId);
+  return COURSES.find((c) => c.id === courseId)?.label ?? areaId;
+}
+
 
 // Helper function to get subcategory label by ID
 export function getSubcategoryLabel(subcategoryId: string): string | undefined {
