@@ -89,6 +89,15 @@ export default function CreateEvent() {
   const [templateName, setTemplateName] = useState('');
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [faq, setFaq] = useState<{ question: string; answer: string }[]>([]);
+
+  const addFaqItem = () => setFaq((prev) => [...prev, { question: '', answer: '' }]);
+  const removeFaqItem = (index: number) =>
+    setFaq((prev) => prev.filter((_, i) => i !== index));
+  const updateFaqItem = (index: number, field: 'question' | 'answer', value: string) =>
+    setFaq((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+    );
 
   const handleCoverFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
