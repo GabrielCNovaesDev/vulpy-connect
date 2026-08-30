@@ -1,3 +1,4 @@
+import { Seo } from '@/components/seo/Seo';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,11 @@ export default function Index() {
 
   return (
     <div className="min-h-screen">
+      <Seo
+        title="Vulpy — Grupos de Estudo Universitários e Certificados"
+        description="Conecte-se a grupos de estudo universitários, participe de eventos e workshops acadêmicos e receba certificados validados para o seu currículo."
+        path="/"
+      />
       <CourseSelector open={showCourseSelector} onSelect={handleCourseSelect} />
 
       {/* Hero */}

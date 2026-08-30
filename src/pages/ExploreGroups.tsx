@@ -1,3 +1,4 @@
+import { Seo } from '@/components/seo/Seo';
 import { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Users, Calendar, Heart } from 'lucide-react';
@@ -110,6 +111,11 @@ export default function ExploreGroups() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <Seo
+        title="Grupos de Estudo Universitários | Vulpy"
+        description="Explore grupos de estudo verificados de diversas áreas, siga os que mais combinam com o seu curso e acompanhe seus eventos."
+        path="/grupos"
+      />
       <div className="mb-8">
         <h1 className="text-3xl md:text-4xl font-bold mb-2">Explorar Grupos</h1>
         <p className="text-muted-foreground">

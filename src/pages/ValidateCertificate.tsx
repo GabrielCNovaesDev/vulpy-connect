@@ -1,3 +1,4 @@
+import { Seo } from '@/components/seo/Seo';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,11 @@ export default function ValidateCertificate() {
 
   return (
     <div className="min-h-screen bg-muted flex items-center justify-center p-4">
+      <Seo
+        title="Validar Certificado | Vulpy"
+        description="Confira a autenticidade de um certificado emitido pela Vulpy informando o código de validação."
+        path="/validar"
+      />
       <Card className="w-full max-w-md border-border/50 shadow-xl">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4"><Logo size="lg" /></div>

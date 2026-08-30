@@ -1,3 +1,4 @@
+import { Seo } from '@/components/seo/Seo';
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { EventCard } from '@/components/events/EventCard';
@@ -204,6 +205,11 @@ export default function Events() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <Seo
+        title="Eventos Acadêmicos e Workshops Universitários | Vulpy"
+        description="Descubra eventos, aulas e workshops promovidos por grupos de estudo universitários. Inscreva-se e garanta certificados validados."
+        path="/eventos"
+      />
       <div className="mb-8">
         <h1 className="text-3xl font-display font-bold mb-2">Descobrir Eventos</h1>
         <p className="text-muted-foreground">
