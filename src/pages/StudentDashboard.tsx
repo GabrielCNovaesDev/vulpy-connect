@@ -17,6 +17,7 @@ import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkle
 import { useToast } from '@/hooks/use-toast';
 import { CurriculumExport } from '@/components/student/CurriculumExport';
 import { SeasonalTitlesBadge } from '@/components/student/SeasonalTitlesBadge';
+import { MyGroupsList } from '@/components/groups/MyGroupsList';
 
 interface Registration {
   id: string;
