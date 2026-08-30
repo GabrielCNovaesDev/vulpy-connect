@@ -705,6 +705,65 @@ export default function CreateEvent() {
               </div>
             )}
 
+            {/* FAQ */}
+            <div className="rounded-lg border border-border/50 p-4 space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <Label className="flex items-center gap-1.5">
+                    <HelpCircle className="h-4 w-4 text-primary" />
+                    Perguntas frequentes
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Responda antecipadamente as dúvidas mais comuns dos participantes.
+                  </p>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={addFaqItem}>
+                  <Plus className="h-4 w-4 mr-1.5" />
+                  Adicionar
+                </Button>
+              </div>
+
+              {faq.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma pergunta adicionada ainda.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {faq.map((item, index) => (
+                    <div
+                      key={index}
+                      className="rounded-lg bg-muted/30 p-3 space-y-2 relative"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className="text-sm">Pergunta {index + 1}</Label>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => removeFaqItem(index)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <Input
+                        placeholder="Ex: Preciso levar material?"
+                        value={item.question}
+                        onChange={(e) => updateFaqItem(index, 'question', e.target.value)}
+                      />
+                      <Textarea
+                        placeholder="Resposta"
+                        rows={2}
+                        value={item.answer}
+                        onChange={(e) => updateFaqItem(index, 'answer', e.target.value)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+
             {/* Save as template */}
             {!isEditMode && (
               <div className="rounded-lg border border-border/50 bg-muted/30 p-4 space-y-3">
