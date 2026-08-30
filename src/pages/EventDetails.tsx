@@ -1,3 +1,4 @@
+import { Seo } from '@/components/seo/Seo';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { format } from 'date-fns';

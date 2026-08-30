@@ -1,3 +1,4 @@
+import { Seo } from '@/components/seo/Seo';
 import { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Users, Calendar, Heart } from 'lucide-react';

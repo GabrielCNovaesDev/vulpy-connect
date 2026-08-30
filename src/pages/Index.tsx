@@ -1,3 +1,4 @@
+import { Seo } from '@/components/seo/Seo';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
