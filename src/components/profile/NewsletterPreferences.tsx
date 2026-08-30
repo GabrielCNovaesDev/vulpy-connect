@@ -31,16 +31,11 @@ export function NewsletterPreferences({
   const [open, setOpen] = useState(false);
 
   const grouped = useMemo(() => {
-    return COURSES.map((course) => ({
-      ...course,
-      areas: EVENT_AREAS.filter((a) => a.course === course.id),
-    })).filter((c) => c.areas.length > 0);
-  }, []);
-
   const isAtLimit = areas.length >= MAX_AREAS;
 
   const getAreaLabel = (id: string) =>
     EVENT_AREAS.find((a) => a.id === id)?.label ?? id;
+
 
   const toggleArea = (id: string) => {
     if (areas.includes(id)) {
