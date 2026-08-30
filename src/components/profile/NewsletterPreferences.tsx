@@ -30,11 +30,11 @@ export function NewsletterPreferences({
 }: NewsletterPreferencesProps) {
   const [open, setOpen] = useState(false);
 
-  const grouped = useMemo(() => {
   const isAtLimit = areas.length >= MAX_AREAS;
 
   const getAreaLabel = (id: string) =>
     EVENT_AREAS.find((a) => a.id === id)?.label ?? id;
+
 
 
   const toggleArea = (id: string) => {
