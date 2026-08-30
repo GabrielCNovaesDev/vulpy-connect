@@ -615,15 +615,46 @@ export default function CreateEvent() {
 
             {/* Cover Image */}
             <div className="space-y-2">
-              <Label htmlFor="cover_image_url">URL da Imagem de Capa</Label>
+              <Label htmlFor="cover_image_file">Imagem de Capa</Label>
+              {coverPreview ? (
+                <div className="relative w-full max-w-md">
+                  <img
+                    src={coverPreview}
+                    alt="Pré-visualização da capa do evento"
+                    className="w-full h-48 object-cover rounded-lg border border-border"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon"
+                    className="absolute top-2 right-2 h-8 w-8"
+                    onClick={clearCoverFile}
+                    aria-label="Remover imagem de capa"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <label
+                  htmlFor="cover_image_file"
+                  className="flex flex-col items-center justify-center w-full max-w-md h-40 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
+                >
+                  <ImagePlus className="h-8 w-8 text-muted-foreground mb-2" />
+                  <span className="text-sm text-muted-foreground">
+                    Clique para selecionar uma imagem
+                  </span>
+                  <span className="text-xs text-muted-foreground mt-1">
+                    PNG, JPG ou WEBP — máx. 5MB
+                  </span>
+                </label>
+              )}
               <Input
-                id="cover_image_url"
-                placeholder="https://..."
-                {...form.register('cover_image_url')}
+                id="cover_image_file"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleCoverFileChange}
               />
-              <p className="text-xs text-muted-foreground">
-                Cole a URL de uma imagem para usar como capa do evento
-              </p>
             </div>
 
             {/* Visibility */}
