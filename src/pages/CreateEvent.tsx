@@ -194,6 +194,8 @@ export default function CreateEvent() {
         follower_discount: discountRow?.discount_percent || 0,
       });
 
+      if (data.cover_image_url) setCoverPreview(data.cover_image_url);
+
       setLoadingEvent(false);
     };
 
@@ -236,6 +238,31 @@ export default function CreateEvent() {
     if (!studyGroup && !isEditMode) return;
 
     setLoading(true);
+
+    // Upload cover image file if a new one was selected
+    let coverImageUrl = data.cover_image_url || null;
+    if (coverFile && user) {
+      const fileExt = coverFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const fileName = `${user.id}/event-cover-${Date.now()}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, coverFile, { upsert: true });
+
+      if (uploadError) {
+        setLoading(false);
+        toast({
+          title: 'Erro ao enviar imagem',
+          description: uploadError.message,
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+      coverImageUrl = publicUrl;
+    }
 
     const eventDateTime = new Date(`${data.event_date}T${data.event_time}`);
 
