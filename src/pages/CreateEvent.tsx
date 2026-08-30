@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate, ImagePlus, X } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate, ImagePlus, X, HelpCircle, Plus } from 'lucide-react';
 import { EVENT_AREAS, MAX_SUBCATEGORIES } from '@/lib/constants';
 import { SubcategorySelector } from '@/components/events/SubcategorySelector';
 import { TemplatePickerDialog, type EventTemplate } from '@/components/events/TemplatePickerDialog';
