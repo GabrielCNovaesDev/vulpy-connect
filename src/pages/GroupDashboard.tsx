@@ -270,12 +270,10 @@ export default function GroupDashboard() {
             <BarChart3 className="h-4 w-4 mr-1.5" />
             Analytics
           </TabsTrigger>
-          {isGroupOwner && (
-            <TabsTrigger value="team">
-              <UsersRound className="h-4 w-4 mr-1.5" />
-              Equipe
-            </TabsTrigger>
-          )}
+          <TabsTrigger value="team">
+            <UsersRound className="h-4 w-4 mr-1.5" />
+            Equipe
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="active">
