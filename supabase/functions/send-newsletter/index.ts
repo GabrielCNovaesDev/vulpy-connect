@@ -1,9 +1,11 @@
 // Weekly newsletter dispatcher
 // Triggered by pg_cron every Monday at 8am.
 // For each user with newsletter_enabled and matching upcoming events,
-// invokes send-transactional-email with the 'weekly-newsletter' template.
+// sends the 'weekly-newsletter' template through Lovable's managed email API.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
+import { sendTemplateEmail } from '../_shared/transactional-email-templates/send-email.ts'
+import { logSendFailure, logSendResult } from '../_shared/transactional-email-templates/log-email-send.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -108,23 +110,21 @@ Deno.serve(async (req) => {
         group_name: e.study_groups?.name ?? 'Grupo de Estudos',
       }))
 
-      const { error: invokeError } = await supabase.functions.invoke(
-        'send-transactional-email',
-        {
-          body: {
-            templateName: 'weekly-newsletter',
-            recipientEmail: profile.email,
-            idempotencyKey: `newsletter-${profile.id}-${week}`,
-            templateData: {
-              name: profile.full_name?.split(' ')[0] ?? null,
-              events: templateEvents,
-            },
+      try {
+        const result = await sendTemplateEmail('weekly-newsletter', profile.email, {
+          idempotencyKey: `newsletter-${profile.id}-${week}`,
+          templateData: {
+            name: profile.full_name?.split(' ')[0] ?? null,
+            events: templateEvents,
           },
-        },
-      )
-
-      if (invokeError) {
-        errors.push({ user_id: profile.id, error: invokeError.message })
+        })
+        await logSendResult(supabase as any, 'weekly-newsletter', profile.email, result)
+      } catch (sendError) {
+        await logSendFailure(supabase as any, 'weekly-newsletter', profile.email, sendError)
+        errors.push({
+          user_id: profile.id,
+          error: sendError instanceof Error ? sendError.message : String(sendError),
+        })
         continue
       }
 

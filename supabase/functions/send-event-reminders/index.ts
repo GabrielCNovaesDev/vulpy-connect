@@ -1,4 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { sendTemplateEmail } from '../_shared/transactional-email-templates/send-email.ts'
+import { logSendFailure, logSendResult } from '../_shared/transactional-email-templates/log-email-send.ts'
 
 // Runs every 15 minutes via pg_cron. Finds events starting in the next ~24h
 // and enqueues a reminder email for each inscribed user that hasn't been
@@ -99,34 +101,19 @@ Deno.serve(async (req) => {
       }
 
       try {
-        const { error: invokeErr } = await supabase.functions.invoke(
-          'send-transactional-email',
-          {
-            body: {
-              templateName: 'event-reminder-24h',
-              recipientEmail: profile.email,
-              idempotencyKey: `reminder-${ev.id}-${reg.user_id}`,
-              templateData: {
-                userName: profile.full_name,
-                eventTitle: ev.title,
-                eventDate: formatDatePtBr(ev.event_date),
-                eventLocation: ev.location,
-                eventModality: modalityLabel(ev.modality),
-                eventUrl: `${SITE_URL}/evento/${ev.id}`,
-                transmissionLink: ev.transmission_link,
-              },
-            },
+        const result = await sendTemplateEmail('event-reminder-24h', profile.email, {
+          idempotencyKey: `reminder-${ev.id}-${reg.user_id}`,
+          templateData: {
+            userName: profile.full_name,
+            eventTitle: ev.title,
+            eventDate: formatDatePtBr(ev.event_date),
+            eventLocation: ev.location,
+            eventModality: modalityLabel(ev.modality),
+            eventUrl: `${SITE_URL}/evento/${ev.id}`,
+            transmissionLink: ev.transmission_link,
           },
-        )
-
-        if (invokeErr) {
-          console.error('Send invoke failed', {
-            event: ev.id,
-            user: reg.user_id,
-            invokeErr,
-          })
-          continue
-        }
+        })
+        await logSendResult(supabase, 'event-reminder-24h', profile.email, result)
 
         await supabase
           .from('event_registrations')
@@ -135,6 +122,7 @@ Deno.serve(async (req) => {
 
         totalEnqueued++
       } catch (e) {
+        await logSendFailure(supabase, 'event-reminder-24h', profile.email, e)
         console.error('Unexpected error sending reminder', e)
       }
     }
