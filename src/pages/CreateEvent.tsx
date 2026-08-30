@@ -47,6 +47,30 @@ const eventSchema = z.object({
 }, {
   message: 'A data e hora do evento devem ser no futuro',
   path: ['event_date'],
+}).superRefine((data, ctx) => {
+  const link = data.transmission_link?.trim();
+  if ((data.modality === 'online' || data.modality === 'hibrido')) {
+    if (!link) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Link de transmissão é obrigatório para eventos online',
+        path: ['transmission_link'],
+      });
+    } else if (!/^https?:\/\/.+/i.test(link)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Informe um link válido (ex.: https://meet.google.com/...)',
+        path: ['transmission_link'],
+      });
+    }
+  }
+  if ((data.modality === 'presencial' || data.modality === 'hibrido') && !data.location?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Endereço é obrigatório para eventos presenciais',
+      path: ['location'],
+    });
+  }
 });
 
 type EventForm = z.infer<typeof eventSchema>;
