@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { XPProgressBar } from '@/components/gamification/XPProgressBar';
 import { AchievementCard } from '@/components/gamification/AchievementCard';
 import { CurriculumExport } from '@/components/student/CurriculumExport';
+import { MyGroupsList } from '@/components/groups/MyGroupsList';
 import { getLevelProgress, getLevelTitle } from '@/lib/gamification';
 import { COURSES } from '@/lib/constants';
 import { format } from 'date-fns';
