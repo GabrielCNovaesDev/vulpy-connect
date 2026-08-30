@@ -175,11 +175,19 @@ export function getSubcategoriesByCourse(courseId: string): { id: string; label:
   return COURSE_SUBCATEGORIES[courseId] || [];
 }
 
-// Helper function to get course ID from area
+// Helper function to get course ID from area (com suporte a áreas antigas)
 export function getCourseFromArea(areaId: string): string | undefined {
-  const area = EVENT_AREAS.find(a => a.id === areaId);
-  return area?.course;
+  if (!areaId) return undefined;
+  if (COURSES.some((c) => c.id === areaId)) return areaId;
+  return LEGACY_AREA_MAP[areaId];
 }
+
+// Rótulo da área (curso), aceitando áreas antigas
+export function getAreaLabel(areaId: string): string {
+  const courseId = getCourseFromArea(areaId);
+  return COURSES.find((c) => c.id === courseId)?.label ?? areaId;
+}
+
 
 // Helper function to get subcategory label by ID
 export function getSubcategoryLabel(subcategoryId: string): string | undefined {
