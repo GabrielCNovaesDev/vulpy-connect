@@ -507,9 +507,9 @@ export default function GroupDashboard() {
           <GroupAnalytics events={events} studyGroupId={studyGroup?.id} />
         </TabsContent>
 
-        {isGroupOwner && studyGroup && (
+        {studyGroup && (
           <TabsContent value="team">
-            <TeamTab groupId={studyGroup.id} />
+            <TeamTab groupId={studyGroup.id} canManage={isGroupOwner} />
           </TabsContent>
         )}
       </Tabs>
