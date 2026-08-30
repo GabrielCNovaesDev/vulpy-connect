@@ -118,7 +118,7 @@ export default function EventDetails() {
       .single();
 
     if (!error && data) {
-      setEvent(data as Event);
+      setEvent(data as unknown as Event);
       
       // Get registration count
       const { count } = await supabase
