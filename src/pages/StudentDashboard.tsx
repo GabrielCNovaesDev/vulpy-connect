@@ -17,6 +17,7 @@ import { Calendar, Award, Clock, ArrowRight, ExternalLink, Star, Trophy, Sparkle
 import { useToast } from '@/hooks/use-toast';
 import { CurriculumExport } from '@/components/student/CurriculumExport';
 import { SeasonalTitlesBadge } from '@/components/student/SeasonalTitlesBadge';
+import { MyGroupsList } from '@/components/groups/MyGroupsList';
 
 interface Registration {
   id: string;
@@ -409,6 +410,12 @@ export default function StudentDashboard() {
           </Card>
         );
       })()}
+
+      {user && (
+        <div className="mb-6">
+          <MyGroupsList userId={user.id} />
+        </div>
+      )}
 
       <Tabs defaultValue="upcoming" className="space-y-6">
         <TabsList className="w-full overflow-x-auto h-auto gap-1 p-1">

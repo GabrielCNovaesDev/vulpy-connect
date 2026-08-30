@@ -482,6 +482,7 @@ export type Database = {
           created_at: string
           description: string | null
           event_date: string
+          faq: Json
           id: string
           location: string | null
           max_participants: number | null
@@ -502,6 +503,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           event_date: string
+          faq?: Json
           id?: string
           location?: string | null
           max_participants?: number | null
@@ -522,6 +524,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           event_date?: string
+          faq?: Json
           id?: string
           location?: string | null
           max_participants?: number | null

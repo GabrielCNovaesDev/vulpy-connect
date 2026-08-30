@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { XPProgressBar } from '@/components/gamification/XPProgressBar';
 import { AchievementCard } from '@/components/gamification/AchievementCard';
 import { CurriculumExport } from '@/components/student/CurriculumExport';
+import { MyGroupsList } from '@/components/groups/MyGroupsList';
 import { getLevelProgress, getLevelTitle } from '@/lib/gamification';
 import { COURSES } from '@/lib/constants';
 import { format } from 'date-fns';
@@ -305,6 +306,17 @@ export default function StudentPortfolio() {
           />
         </CardContent>
       </Card>
+
+      {/* Study groups */}
+      {userId && (
+        <section className="mb-8">
+          <MyGroupsList
+            userId={userId}
+            title="Grupos de estudo"
+            emptyMessage="Este estudante ainda não faz parte de nenhum grupo."
+          />
+        </section>
+      )}
 
       {/* Certificates */}
       <section className="mb-8">

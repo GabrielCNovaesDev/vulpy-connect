@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.send-certificate-emails]
 verify_jwt = true
+
+[functions.send-event-announcement]
+verify_jwt = true

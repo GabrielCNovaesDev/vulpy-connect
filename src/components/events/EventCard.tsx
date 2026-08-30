@@ -16,6 +16,7 @@ interface EventCardProps {
     area: string;
     tags?: string[];
     modality: string;
+    visibility?: string;
     event_date: string;
     location: string | null;
     workload_hours: number;
@@ -55,6 +56,11 @@ export function EventCard({ event, showActions = true, isPast = false }: EventCa
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         
         <div className="absolute top-3 left-3 flex gap-2 flex-wrap max-w-[65%]">
+          {event.visibility === 'internal' && (
+            <Badge className="bg-foreground/80 text-background">
+              Interno do grupo
+            </Badge>
+          )}
           {isPast && (
             <Badge variant="secondary" className="bg-muted text-muted-foreground">
               Encerrado

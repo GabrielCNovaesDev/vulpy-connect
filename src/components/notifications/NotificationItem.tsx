@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Bell, CheckCircle, Calendar, Award, UserPlus } from 'lucide-react';
+import { Bell, CheckCircle, Calendar, Award, UserPlus, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface Notification {
@@ -30,6 +30,10 @@ const getIcon = (type: string) => {
       return <UserPlus className="h-5 w-5 text-blue-500" />;
     case 'event_reminder':
       return <Bell className="h-5 w-5 text-orange-500" />;
+    case 'new_group_event':
+      return <Calendar className="h-5 w-5 text-primary" />;
+    case 'group_member_added':
+      return <Users className="h-5 w-5 text-emerald-500" />;
     default:
       return <Bell className="h-5 w-5 text-muted-foreground" />;
   }
@@ -40,9 +44,12 @@ const getLink = (type: string, relatedId: string | null) => {
   
   switch (type) {
     case 'registration_confirmed':
+    case 'new_group_event':
       return `/evento/${relatedId}`;
     case 'certificate_ready':
       return `/certificado/${relatedId}`;
+    case 'group_member_added':
+      return `/grupo/${relatedId}`;
     default:
       return null;
   }

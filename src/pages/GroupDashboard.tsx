@@ -270,12 +270,10 @@ export default function GroupDashboard() {
             <BarChart3 className="h-4 w-4 mr-1.5" />
             Analytics
           </TabsTrigger>
-          {isGroupOwner && (
-            <TabsTrigger value="team">
-              <UsersRound className="h-4 w-4 mr-1.5" />
-              Equipe
-            </TabsTrigger>
-          )}
+          <TabsTrigger value="team">
+            <UsersRound className="h-4 w-4 mr-1.5" />
+            Equipe
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="active">
@@ -509,9 +507,9 @@ export default function GroupDashboard() {
           <GroupAnalytics events={events} studyGroupId={studyGroup?.id} />
         </TabsContent>
 
-        {isGroupOwner && studyGroup && (
+        {studyGroup && (
           <TabsContent value="team">
-            <TeamTab groupId={studyGroup.id} />
+            <TeamTab groupId={studyGroup.id} canManage={isGroupOwner} />
           </TabsContent>
         )}
       </Tabs>

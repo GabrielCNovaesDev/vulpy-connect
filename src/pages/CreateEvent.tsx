@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate, ImagePlus, X } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Video, Clock, DollarSign, BookTemplate, ImagePlus, X, HelpCircle, Plus } from 'lucide-react';
 import { EVENT_AREAS, MAX_SUBCATEGORIES } from '@/lib/constants';
 import { SubcategorySelector } from '@/components/events/SubcategorySelector';
 import { TemplatePickerDialog, type EventTemplate } from '@/components/events/TemplatePickerDialog';
@@ -89,6 +89,16 @@ export default function CreateEvent() {
   const [templateName, setTemplateName] = useState('');
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [faq, setFaq] = useState<{ question: string; answer: string }[]>([]);
+  const [originalStatus, setOriginalStatus] = useState<string | null>(null);
+
+  const addFaqItem = () => setFaq((prev) => [...prev, { question: '', answer: '' }]);
+  const removeFaqItem = (index: number) =>
+    setFaq((prev) => prev.filter((_, i) => i !== index));
+  const updateFaqItem = (index: number, field: 'question' | 'answer', value: string) =>
+    setFaq((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+    );
 
   const handleCoverFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -194,7 +204,21 @@ export default function CreateEvent() {
         follower_discount: discountRow?.discount_percent || 0,
       });
 
+      setOriginalStatus(data.status as string);
+
       if (data.cover_image_url) setCoverPreview(data.cover_image_url);
+
+      const loadedFaq = (data as any).faq;
+      if (Array.isArray(loadedFaq)) {
+        setFaq(
+          loadedFaq
+            .filter((f: any) => f && typeof f === 'object')
+            .map((f: any) => ({
+              question: String(f.question ?? ''),
+              answer: String(f.answer ?? ''),
+            })),
+        );
+      }
 
       setLoadingEvent(false);
     };
@@ -280,6 +304,9 @@ export default function CreateEvent() {
       max_participants: data.max_participants || null,
       cover_image_url: coverImageUrl,
       visibility: data.visibility,
+      faq: faq
+        .map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }))
+        .filter((f) => f.question && f.answer),
       status: (publish ? 'published' : 'draft') as 'published' | 'draft',
     };
 
@@ -348,11 +375,22 @@ export default function CreateEvent() {
       }
     }
 
+    // Announce the event (email + in-app notifications) the first time it goes live
+    if (publish && savedEventId && (!isEditMode || originalStatus !== 'published')) {
+      const { error: announceError } = await supabase.functions.invoke(
+        'send-event-announcement',
+        { body: { eventId: savedEventId } },
+      );
+      if (announceError) {
+        console.error('Falha ao enviar avisos do evento', announceError);
+      }
+    }
+
     setLoading(false);
     toast({
       title: publish ? 'Evento publicado!' : 'Rascunho salvo!',
       description: publish
-        ? 'Seu evento já está disponível para inscrições.'
+        ? 'Seu evento já está disponível e a equipe e os seguidores foram avisados.'
         : 'Você pode editar e publicar depois.',
     });
     navigate('/grupo/dashboard');
@@ -704,6 +742,65 @@ export default function CreateEvent() {
                 </p>
               </div>
             )}
+
+            {/* FAQ */}
+            <div className="rounded-lg border border-border/50 p-4 space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <Label className="flex items-center gap-1.5">
+                    <HelpCircle className="h-4 w-4 text-primary" />
+                    Perguntas frequentes
+                  </Label>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Responda antecipadamente as dúvidas mais comuns dos participantes.
+                  </p>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={addFaqItem}>
+                  <Plus className="h-4 w-4 mr-1.5" />
+                  Adicionar
+                </Button>
+              </div>
+
+              {faq.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma pergunta adicionada ainda.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {faq.map((item, index) => (
+                    <div
+                      key={index}
+                      className="rounded-lg bg-muted/30 p-3 space-y-2 relative"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className="text-sm">Pergunta {index + 1}</Label>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => removeFaqItem(index)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <Input
+                        placeholder="Ex: Preciso levar material?"
+                        value={item.question}
+                        onChange={(e) => updateFaqItem(index, 'question', e.target.value)}
+                      />
+                      <Textarea
+                        placeholder="Resposta"
+                        rows={2}
+                        value={item.answer}
+                        onChange={(e) => updateFaqItem(index, 'answer', e.target.value)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
 
             {/* Save as template */}
             {!isEditMode && (
