@@ -113,13 +113,15 @@ export default function Auth() {
     }
 
     setLoading(true);
-    const { error, data: signUpResult } = await signUp(
+    const pendingRef = sessionStorage.getItem(REFERRAL_STORAGE_KEY) || undefined;
+    const { error } = await signUp(
       data.email,
       data.password,
       data.fullName,
       data.userType as UserType,
       data.groupName,
-      data.groupArea
+      data.groupArea,
+      data.userType === 'student' ? pendingRef : undefined
     );
     setLoading(false);
 
@@ -132,41 +134,8 @@ export default function Auth() {
         variant: 'destructive',
       });
     } else {
-      // Process referral if present (only for student signups)
-      const pendingRef = sessionStorage.getItem(REFERRAL_STORAGE_KEY);
-      const newUserId = (signUpResult as any)?.user?.id;
-      if (pendingRef && newUserId && data.userType === 'student') {
-        try {
-          const { data: referrer } = await (supabase.from('profiles') as any)
-            .select('id')
-            .eq('referral_code', pendingRef)
-            .maybeSingle();
-
-          if (referrer?.id && referrer.id !== newUserId) {
-            const { error: refError } = await (supabase.from('referrals') as any).insert({
-              referrer_id: referrer.id,
-              referred_id: newUserId,
-            });
-            if (!refError) {
-              await supabase.rpc('add_user_xp', {
-                p_user_id: referrer.id,
-                p_xp_amount: 200,
-                p_source_type: 'referral',
-                p_source_id: newUserId,
-                p_description: 'Indicação de novo usuário',
-              });
-              await (supabase.from('referrals') as any)
-                .update({ xp_rewarded: true })
-                .eq('referrer_id', referrer.id)
-                .eq('referred_id', newUserId);
-            }
-          }
-        } catch (err) {
-          console.error('Failed to process referral', err);
-        } finally {
-          sessionStorage.removeItem(REFERRAL_STORAGE_KEY);
-        }
-      }
+      // The referral (if any) is recorded and rewarded by the database on signup.
+      sessionStorage.removeItem(REFERRAL_STORAGE_KEY);
 
       toast({
         title: 'Conta criada!',

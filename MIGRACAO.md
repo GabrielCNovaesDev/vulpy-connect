@@ -168,15 +168,21 @@ Use dois e-mails reais seus (ex.: `voce+aluno@gmail.com` e `voce+grupo@gmail.com
 
 Se algo falhar: Supabase → **Edge Functions** → função → **Logs**, e Resend → **Emails** para ver entregas.
 
-### Passo 10 — Corrigir as falhas de segurança herdadas do Lovable
+### Passo 10 — Falhas de segurança herdadas do Lovable ✅ corrigidas
 
-Antes de divulgar o app (eu faço — é só pedir):
-- `register_for_event` aceita `p_payment_status` vindo do navegador: dá para se inscrever em evento pago
-  como `paid` sem pagar. Correção: só o webhook do Mercado Pago marca como pago.
-- `add_user_xp` pode ser chamada por qualquer um para dar XP a qualquer usuário.
-  Correção: dar XP de indicação dentro do banco (trigger), e bloquear a chamada direta.
-- `perform_checkin` aceita qualquer `p_user_id`. Correção: usar `auth.uid()`, e só o grupo
-  confirma presença (ou validar o QR Code).
+Migration `supabase/migrations/20261206120000_security_fixes.sql` (já aplicada no banco):
+- Inscrição em evento pago só é marcada como paga pelo webhook do Mercado Pago; pelo navegador,
+  só dá para se inscrever (a si mesmo) em evento gratuito e aberto.
+- `add_user_xp` não pode mais ser chamada pelo navegador. O XP de indicação (200) agora é dado
+  pelo banco no cadastro, a partir do código de indicação enviado junto com o signup — e passa a
+  funcionar também com confirmação de e-mail ligada.
+- Check-in: só a própria pessoa, inscrita, a partir de 2 h antes do evento, com o evento publicado/em andamento.
+- Gravação direta em `event_registrations` e `referrals` pelo navegador foi fechada.
+- Testado no banco: 8 tentativas de ataque bloqueadas e 7 fluxos legítimos funcionando.
+
+Limite conhecido: o QR Code de check-in é só o link do evento. Quem tiver o link consegue fazer
+check-in a partir de 2 h antes, mesmo sem estar no local. Para eventos presenciais, o ideal no futuro
+é um código que o grupo mostra na hora ou o grupo escanear o QR do aluno.
 
 ### Passo 11 — Testes automatizados
 

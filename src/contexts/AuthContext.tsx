@@ -28,7 +28,7 @@ interface AuthContextType {
   studyGroup: StudyGroup | null;
   isGroupOwner: boolean;
   loading: boolean;
-  signUp: (email: string, password: string, fullName: string, userType: UserType, groupName?: string, groupArea?: string) => Promise<{ error: Error | null; data?: { user: User | null; session: Session | null } }>;
+  signUp: (email: string, password: string, fullName: string, userType: UserType, groupName?: string, groupArea?: string, referralCode?: string) => Promise<{ error: Error | null; data?: { user: User | null; session: Session | null } }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null }>;
@@ -121,7 +121,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fullName: string, 
     userType: UserType,
     groupName?: string,
-    groupArea?: string
+    groupArea?: string,
+    referralCode?: string
   ) => {
     const redirectUrl = `${window.location.origin}/`;
     
@@ -137,6 +138,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           user_type: userType,
           group_name: groupName,
           group_area: groupArea,
+          // Processed by the handle_new_user trigger (student signups only)
+          referred_by_code: referralCode,
         },
       },
     });
