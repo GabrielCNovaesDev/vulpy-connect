@@ -1,19 +1,15 @@
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
-import { EmailAPIError, sendLovableEmail } from 'npm:@lovable.dev/email-js@0.1.0'
+import { createClient } from 'npm:@supabase/supabase-js@2'
 import { TEMPLATES } from './registry.ts'
 
-// Server-only: reads LOVABLE_API_KEY. Import from edge functions only — never
+// Server-only: reads RESEND_API_KEY. Import from edge functions only — never
 // expose sending to the browser.
 
-// Configuration baked in at scaffold time
 const SITE_NAME = "Vulpy Study Hub"
-// SENDER_DOMAIN is the verified sender subdomain FQDN (e.g., "notify.example.com").
-// It MUST match the subdomain delegated to Lovable's nameservers. NEVER use the root domain.
-const SENDER_DOMAIN = "notify.vulpyacademy.com"
-// FROM_DOMAIN is the domain shown in the From: header (e.g., "example.com").
-// Can be the root domain when display_from_root is enabled — this is cosmetic only.
+// Domain verified in Resend (https://resend.com/domains). Override with EMAIL_FROM.
 const FROM_DOMAIN = "vulpyacademy.com"
+const DEFAULT_FROM = `${SITE_NAME} <noreply@${FROM_DOMAIN}>`
 
 export type SendTemplateEmailResult =
   | { sent: true }
@@ -27,20 +23,18 @@ export interface SendTemplateEmailOptions {
 }
 
 /**
- * Renders a registered template and sends it through Lovable's managed email
- * API. Suppression, retries, and rate limits are enforced by Lovable
- * server-side. A suppressed recipient is an expected outcome
- * ({ sent: false }); any other failure throws — EmailAPIError exposes
- * .code and .status for branching.
+ * Renders a registered template and sends it through Resend. Recipients in
+ * public.suppressed_emails (bounces/complaints recorded by handle-email-events)
+ * are skipped and return { sent: false }; any other failure throws.
  */
 export async function sendTemplateEmail(
   templateName: string,
   to: string,
   options: SendTemplateEmailOptions = {}
 ): Promise<SendTemplateEmailResult> {
-  const apiKey = Deno.env.get('LOVABLE_API_KEY')
+  const apiKey = Deno.env.get('RESEND_API_KEY')
   if (!apiKey) {
-    throw new Error('LOVABLE_API_KEY is not configured')
+    throw new Error('RESEND_API_KEY is not configured')
   }
 
   const template = TEMPLATES[templateName]
@@ -66,28 +60,49 @@ export async function sendTemplateEmail(
       ? template.subject(templateData)
       : template.subject
 
-  try {
-    await sendLovableEmail(
-      {
-        to: recipient,
-        from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
-        sender_domain: SENDER_DOMAIN,
-        subject,
-        html,
-        text,
-        purpose: 'transactional',
-        label: templateName,
-        idempotency_key: options.idempotencyKey || crypto.randomUUID(),
-        reply_to: options.replyTo,
-      },
-      { apiKey, sendUrl: Deno.env.get('LOVABLE_SEND_URL') }
-    )
-  } catch (error) {
-    if (error instanceof EmailAPIError && error.code === 'recipient_suppressed') {
-      return { sent: false, reason: 'recipient_suppressed' }
-    }
-    throw error
+  if (await isSuppressed(recipient)) {
+    return { sent: false, reason: 'recipient_suppressed' }
+  }
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': options.idempotencyKey || crypto.randomUUID(),
+    },
+    body: JSON.stringify({
+      from: Deno.env.get('EMAIL_FROM') || DEFAULT_FROM,
+      to: [recipient],
+      subject,
+      html,
+      text,
+      reply_to: options.replyTo,
+      tags: [{ name: 'template', value: templateName.replace(/[^a-zA-Z0-9_-]/g, '_') }],
+    }),
+  })
+
+  if (!res.ok) {
+    const body = await res.text()
+    throw new Error(`Resend error ${res.status}: ${body.slice(0, 500)}`)
   }
 
   return { sent: true }
+}
+
+async function isSuppressed(email: string): Promise<boolean> {
+  const url = Deno.env.get('SUPABASE_URL')
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !key) return false
+  const supabase = createClient(url, key, { auth: { persistSession: false } })
+  const { data, error } = await supabase
+    .from('suppressed_emails')
+    .select('email')
+    .eq('email', email.toLowerCase())
+    .maybeSingle()
+  if (error) {
+    console.error('Failed to check suppressed_emails', error.message)
+    return false
+  }
+  return !!data
 }

@@ -1,7 +1,4 @@
-project_id = "xpsihbqkkzfkvqdbaewz"
-
-[functions.preview-transactional-email]
-verify_jwt = false
+project_id = "ptajwgbchgpjrwsmpcwh"
 
 [functions.send-event-reminders]
 verify_jwt = false
@@ -14,3 +11,11 @@ verify_jwt = true
 
 [functions.send-event-announcement]
 verify_jwt = true
+
+# Called by Mercado Pago (no JWT); the function re-fetches the payment from the MP API.
+[functions.mercadopago-webhook]
+verify_jwt = false
+
+# Called by Resend; verified with the svix signature (RESEND_WEBHOOK_SECRET).
+[functions.handle-email-events]
+verify_jwt = false

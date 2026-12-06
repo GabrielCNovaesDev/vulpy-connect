@@ -14,7 +14,7 @@ import {
 import type { TemplateEntry } from './registry.ts'
 
 const SITE_NAME = 'Vulpy'
-const SITE_URL = 'https://vulpy-connect.lovable.app'
+const SITE_URL = Deno.env.get('SITE_URL') || 'https://vulpyacademy.com'
 
 interface WelcomeProps {
   name?: string

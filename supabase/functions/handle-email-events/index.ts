@@ -1,4 +1,9 @@
-import { createEmailWebhookHandler } from 'npm:@lovable.dev/email-js@0.1.0'
+// Resend webhook receiver (https://resend.com/docs/dashboard/webhooks).
+// Records permanent bounces and spam complaints in public.suppressed_emails so
+// send-email.ts stops sending to those addresses.
+// Configure in Resend: endpoint <SUPABASE_URL>/functions/v1/handle-email-events,
+// events email.bounced + email.complained, and set RESEND_WEBHOOK_SECRET.
+import { Webhook } from 'npm:svix@1.42.0'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const supabase = createClient(
@@ -6,80 +11,84 @@ const supabase = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 )
 
-type SuppressionReason = 'bounce' | 'complaint' | 'unsubscribe'
-type LogStatus = 'bounced' | 'complained' | 'suppressed'
+type SuppressionReason = 'bounce' | 'complaint'
+type LogStatus = 'bounced' | 'complained'
 
 function reasonMessage(reason: SuppressionReason): string {
-  switch (reason) {
-    case 'bounce':
-      return 'Permanent bounce — email address is invalid or rejected'
-    case 'complaint':
-      return 'Spam complaint — recipient marked email as spam'
-    case 'unsubscribe':
-      return 'Recipient unsubscribed'
+  return reason === 'bounce'
+    ? 'Permanent bounce — email address is invalid or rejected'
+    : 'Spam complaint — recipient marked email as spam'
+}
+
+async function record(event: any, reason: SuppressionReason, status: LogStatus) {
+  const recipients: string[] = Array.isArray(event?.data?.to)
+    ? event.data.to
+    : [event?.data?.to].filter(Boolean)
+
+  for (const recipient of recipients) {
+    const email = String(recipient).toLowerCase()
+
+    const { error: suppressError } = await supabase
+      .from('suppressed_emails')
+      .upsert({ email, reason, metadata: null }, { onConflict: 'email' })
+    if (suppressError) {
+      console.error('Failed to upsert suppressed email', suppressError.message)
+      throw new Error('Failed to record suppression')
+    }
+
+    const { error: logError } = await supabase.from('email_send_log').insert({
+      message_id: event?.data?.email_id ?? null,
+      template_name: 'system',
+      recipient_email: email,
+      status,
+      error_message: reasonMessage(reason),
+      metadata: null,
+    })
+    if (logError) {
+      console.error('Failed to insert email_send_log', logError.message)
+      throw new Error('Failed to record email event')
+    }
   }
 }
 
-async function record(
-  event: any,
-  reason: SuppressionReason,
-  status: LogStatus
-): Promise<void> {
-  const recipient: string | undefined = event?.data?.recipient
-  if (!recipient) {
-    console.error('Email event missing recipient', { event_id: event?.event_id })
-    return
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('Method not allowed', { status: 405 })
   }
-  const normalizedEmail = recipient.toLowerCase()
 
-  const { error: suppressError } = await supabase
-    .from('suppressed_emails')
-    .upsert(
-      { email: normalizedEmail, reason, metadata: null },
-      { onConflict: 'email' }
-    )
+  const secret = Deno.env.get('RESEND_WEBHOOK_SECRET')
+  if (!secret) {
+    console.error('RESEND_WEBHOOK_SECRET is not configured')
+    return new Response('Not configured', { status: 500 })
+  }
 
-  if (suppressError) {
-    console.error('Failed to upsert suppressed email', {
-      code: suppressError.code,
-      message: suppressError.message,
-      event_id: event?.event_id,
+  const payload = await req.text()
+  let event: any
+  try {
+    event = new Webhook(secret).verify(payload, {
+      'svix-id': req.headers.get('svix-id') ?? '',
+      'svix-timestamp': req.headers.get('svix-timestamp') ?? '',
+      'svix-signature': req.headers.get('svix-signature') ?? '',
     })
-    throw new Error('Failed to record suppression')
+  } catch {
+    return new Response('Invalid signature', { status: 401 })
   }
 
-  const { error: logError } = await supabase.from('email_send_log').insert({
-    message_id: event?.data?.message_id ?? null,
-    template_name: 'system',
-    recipient_email: normalizedEmail,
-    status,
-    error_message: reasonMessage(reason),
-    metadata: null,
-  })
-
-  if (logError) {
-    console.error('Failed to insert email_send_log', {
-      code: logError.code,
-      message: logError.message,
-      event_id: event?.event_id,
-    })
-    throw new Error('Failed to record email event')
-  }
-}
-
-const handler = createEmailWebhookHandler({
-  apiKey: Deno.env.get('LOVABLE_API_KEY')!,
-  on: {
-    'email.bounced': async (event) => {
-      await record(event, 'bounce', 'bounced')
-    },
-    'email.complaint': async (event) => {
+  try {
+    if (event.type === 'email.bounced') {
+      // Only permanent bounces should suppress; transient ones may succeed later.
+      const bounceType = event?.data?.bounce?.type
+      if (!bounceType || bounceType === 'Permanent') {
+        await record(event, 'bounce', 'bounced')
+      }
+    } else if (event.type === 'email.complained') {
       await record(event, 'complaint', 'complained')
-    },
-    'email.unsubscribed': async (event) => {
-      await record(event, 'unsubscribe', 'suppressed')
-    },
-  },
-})
+    }
+  } catch (e) {
+    return new Response(String(e), { status: 500 })
+  }
 
-Deno.serve((req) => handler(req))
+  return new Response(JSON.stringify({ ok: true }), {
+    headers: { 'Content-Type': 'application/json' },
+  })
+})
