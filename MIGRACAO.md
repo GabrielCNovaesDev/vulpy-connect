@@ -1,81 +1,199 @@
-# Migração Lovable → Supabase próprio + Vercel
+# Migração Lovable → Supabase próprio + Resend + Vercel
 
-Projeto Supabase: **vulpy-connect** (`ptajwgbchgpjrwsmpcwh`, org CNTech, sa-east-1)
-Domínio: `vulpyacademy.com` (registrado na Hostinger, **DNS gerenciado na Cloudflare**)
-
-## O que já mudou no código
-
-- Banco/auth/storage apontam para o projeto novo (`.env`, `supabase/config.toml`).
-- `.env` saiu do git (estava commitado) e entrou no `.gitignore`.
-- E-mail: o serviço do Lovable (`@lovable.dev/email-js`) foi trocado pelo **Resend**
-  (`supabase/functions/_shared/transactional-email-templates/send-email.ts`).
-  Endereços com bounce/reclamação ficam em `suppressed_emails` e deixam de receber.
-- `handle-email-events` agora recebe o webhook do Resend.
-- `preview-transactional-email` foi removida (só existia para o editor do Lovable).
-- Links dos e-mails usam `SITE_URL` (padrão `https://vulpyacademy.com`).
-- Removidos: `lovable-tagger`, plugins `@lovable.dev/*`, `previewAuthStorage.ts`, lockfiles do bun (usa npm).
-- Banco: `supabase/migrations/20261206000000_full_schema_dump.sql` é a base única (dump do banco do Lovable,
-  sem as 6 funções da fila de e-mail do Lovable, que dependiam de `pgmq`). As migrations antigas ficaram em
-  `supabase/migrations_lovable_legacy/` só como histórico — não rode.
-- Jobs agendados (pg_cron) chamam as funções com a anon key pública do projeto novo.
-- `vercel.json` com rewrite de SPA (rotas do React Router funcionam ao recarregar).
-
-## Passos que dependem de você
-
-### 1. Resend ✅ domínio verificado (DNS configurado pela Cloudflare)
-1. ~~Adicionar e verificar `vulpyacademy.com`~~ — feito.
-2. Se existirem registros `notify` (NS/CNAME) do e-mail do Lovable na Cloudflare, apague depois do go-live.
-3. Crie uma **API Key** (permissão *Sending access*).
-4. Em **Webhooks**, crie um endpoint
-   `https://ptajwgbchgpjrwsmpcwh.supabase.co/functions/v1/handle-email-events`
-   com os eventos `email.bounced` e `email.complained`. Copie o *signing secret*.
-
-### 2. Publicar as Edge Functions (CLI)
-Uma vez por máquina, faça login (abre o navegador):
-```powershell
-npx supabase login
-```
-Depois, para publicar todas as funções (também a cada mudança nelas):
-```powershell
-npx supabase functions deploy --project-ref ptajwgbchgpjrwsmpcwh --use-api
-```
-
-### 2b. Secrets das Edge Functions
-Supabase → Project Settings → Edge Functions → Secrets:
-
-| Nome | Valor |
+| | |
 |---|---|
-| `RESEND_API_KEY` | chave do Resend |
-| `RESEND_WEBHOOK_SECRET` | signing secret do webhook (`whsec_...`) |
-| `MERCADOPAGO_ACCESS_TOKEN` | access token de produção do Mercado Pago |
-| `SITE_URL` | `https://vulpyacademy.com` |
-| `EMAIL_FROM` (opcional) | ex.: `Vulpy <noreply@vulpyacademy.com>` |
+| Supabase | projeto **vulpy-connect**, ref `ptajwgbchgpjrwsmpcwh`, org CNTech, São Paulo |
+| URL da API | `https://ptajwgbchgpjrwsmpcwh.supabase.co` |
+| Domínio | `vulpyacademy.com` (registrado na Hostinger, **DNS na Cloudflare**) |
+| E-mail | Resend, domínio `vulpyacademy.com` verificado |
+| Hospedagem | Vercel |
 
-### 3. Auth do Supabase
-- Authentication → URL Configuration: **Site URL** `https://vulpyacademy.com`;
-  Redirect URLs: `https://vulpyacademy.com/**`, `https://*.vercel.app/**`, `http://localhost:8080/**`.
-- Authentication → Emails → **SMTP Settings**: ative SMTP customizado com o Resend
-  (host `smtp.resend.com`, porta 465, usuário `resend`, senha = API key do Resend,
-  remetente `noreply@vulpyacademy.com`). Sem isso o Supabase só envia poucos e-mails
-  de confirmação por hora.
+## Já feito
 
-### 4. Mercado Pago
-No painel de desenvolvedor, atualize a URL de notificação (webhook) para
-`https://ptajwgbchgpjrwsmpcwh.supabase.co/functions/v1/mercadopago-webhook`.
+- Banco criado e completo: 28 tabelas, 23 funções, 13 triggers, 77 policies, 66 conquistas de aluno,
+  8 de grupo, 3 jobs agendados, chat e notificações em tempo real.
+  Base única: `supabase/migrations/20261206000000_full_schema_dump.sql`.
+  As migrations antigas estão em `supabase/migrations_lovable_legacy/` só como histórico — não rode.
+- 9 edge functions publicadas.
+- Código sem dependências do Lovable; e-mail via Resend; `.env` fora do git.
+- Domínio verificado no Resend.
 
-### 5. Vercel
-1. Importe o repo `GabrielCNovaesDev/vulpy-connect` em https://vercel.com/new.
-2. Em Environment Variables, cadastre as 4 variáveis `VITE_*` do `.env`.
-3. Deploy.
-4. Settings → Domains: adicione `vulpyacademy.com` e `www.vulpyacademy.com`.
-   Na **Cloudflare** (DNS), crie os registros que a Vercel mostrar (normalmente
-   `A @ 76.76.21.21` e `CNAME www cname.vercel-dns.com`) com o proxy **desligado**
-   (nuvem cinza, "DNS only"), e apague os registros antigos que apontavam para o Lovable.
+---
 
-### 6. Falhas de segurança herdadas do Lovable (corrigir antes de divulgar)
-- `register_for_event` aceita `p_payment_status` do navegador: dá para se inscrever em evento pago como `paid` sem pagar.
+## Passo a passo do que falta
+
+Faça na ordem. Cada passo diz como saber que deu certo.
+
+### Passo 1 — Chave de API e webhook no Resend
+
+1. Entre em https://resend.com → **API Keys** → **Create API Key**.
+   - Name: `vulpy-supabase`
+   - Permission: **Sending access**
+   - Domain: `vulpyacademy.com`
+2. Copie a chave (começa com `re_`). Ela só aparece uma vez — cole direto no Passo 2, não no chat.
+3. Vá em **Webhooks** → **Add Endpoint**.
+   - Endpoint URL: `https://ptajwgbchgpjrwsmpcwh.supabase.co/functions/v1/handle-email-events`
+   - Events: marque só `email.bounced` e `email.complained`
+4. Abra o webhook criado e copie o **Signing Secret** (começa com `whsec_`).
+
+✅ Deu certo se: a API Key aparece na lista e o webhook aparece como ativo.
+
+### Passo 2 — Secrets das Edge Functions no Supabase
+
+1. Abra https://supabase.com/dashboard/project/ptajwgbchgpjrwsmpcwh/functions/secrets
+   (ou: projeto → **Edge Functions** → **Secrets**).
+2. Adicione um por um (**Add new secret**):
+
+   | Name | Value |
+   |---|---|
+   | `RESEND_API_KEY` | a chave `re_...` do Passo 1 |
+   | `RESEND_WEBHOOK_SECRET` | o `whsec_...` do Passo 1 |
+   | `SITE_URL` | `https://vulpyacademy.com` |
+   | `MERCADOPAGO_ACCESS_TOKEN` | ver Passo 3 |
+   | `EMAIL_FROM` (opcional) | `Vulpy <noreply@vulpyacademy.com>` |
+
+3. Clique em **Save**. As funções passam a usar os valores na hora, sem novo deploy.
+
+✅ Deu certo se: no Resend → Webhooks → seu endpoint → **Send test event**, a resposta é `200`
+(antes do secret, a função devolve `500`).
+
+### Passo 3 — Token do Mercado Pago
+
+1. Entre em https://www.mercadopago.com.br/developers/panel/app e abra a aplicação do Vulpy
+   (a mesma cuja Public Key está em `VITE_MERCADOPAGO_PUBLIC_KEY`).
+2. **Credenciais de produção** → copie o **Access Token** (começa com `APP_USR-`).
+3. Cole como `MERCADOPAGO_ACCESS_TOKEN` no Passo 2.
+4. Não precisa configurar webhook no painel do Mercado Pago: o app já envia a URL de notificação
+   (`.../functions/v1/mercadopago-webhook`) em cada pagamento.
+
+> Para testar sem dinheiro real, use antes as **Credenciais de teste** (Public Key e Access Token de teste)
+> e troque pelas de produção quando o teste passar.
+
+✅ Deu certo se: no Passo 9, ao clicar em pagar um evento, abre o checkout do Mercado Pago.
+
+### Passo 4 — Auth do Supabase (URLs e SMTP)
+
+**URLs**
+1. Abra https://supabase.com/dashboard/project/ptajwgbchgpjrwsmpcwh/auth/url-configuration
+2. **Site URL**: `https://vulpyacademy.com`
+3. **Redirect URLs** → **Add URL**, uma por vez:
+   - `https://vulpyacademy.com/**`
+   - `https://www.vulpyacademy.com/**`
+   - `https://*-gabrielcnovaesdevs-projects.vercel.app/**` (ajuste para o nome do seu time na Vercel, Passo 6)
+   - `http://localhost:8080/**`
+
+**SMTP** (sem isso o Supabase manda poucos e-mails de confirmação por hora)
+1. Abra **Authentication** → **Emails** → **SMTP Settings** → ative **Enable Custom SMTP**.
+2. Preencha:
+   - Sender email: `noreply@vulpyacademy.com`
+   - Sender name: `Vulpy`
+   - Host: `smtp.resend.com`
+   - Port: `465`
+   - Username: `resend`
+   - Password: uma API Key do Resend (pode criar outra só para isso, ex.: `vulpy-auth-smtp`)
+3. **Save**.
+4. Opcional: em **Emails** → **Templates**, traduza os textos de "Confirm signup" e "Reset password"
+   para português.
+
+✅ Deu certo se: no Passo 9, o e-mail de confirmação de cadastro chega em menos de 1 minuto,
+vindo de `noreply@vulpyacademy.com`.
+
+### Passo 5 — Juntar a migração na `main`
+
+1. Abra o Pull Request da branch `migracao-supabase-vercel` no GitHub e clique em **Merge**.
+2. **Atenção ao Lovable:** o Lovable sincroniza com a `main`. Depois do merge, **não edite mais pelo Lovable**:
+   ele não conhece o banco novo e pode desfazer mudanças (já recolocou os plugins dele uma vez).
+   Se quiser garantir, no Lovable → **Settings** → **GitHub** → desconecte o repositório.
+
+✅ Deu certo se: a `main` no GitHub tem o arquivo `MIGRACAO.md`.
+
+### Passo 6 — Projeto na Vercel
+
+1. https://vercel.com/new → **Import Git Repository** → `GabrielCNovaesDev/vulpy-connect`.
+2. Framework: **Vite** (detecta sozinho pelo `vercel.json`). Não mude build/output.
+3. **Environment Variables** — adicione as 4 (copie do seu `.env` local):
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `VITE_SUPABASE_PROJECT_ID`
+   - `VITE_MERCADOPAGO_PUBLIC_KEY`
+4. **Deploy**. Leva 1–2 minutos.
+5. Abra a URL `...vercel.app` que a Vercel mostrar e confira se a home carrega e lista os grupos/eventos
+   (vazio é normal — o banco é novo).
+6. Ajuste no Passo 4 a Redirect URL `*.vercel.app` com o nome real do projeto/time.
+
+✅ Deu certo se: a página abre, `/eventos` carrega sem erro, e recarregar a página numa rota interna
+(ex.: `/eventos`) não dá 404.
+
+### Passo 7 — Domínio na Vercel + DNS na Cloudflare
+
+1. Vercel → projeto → **Settings** → **Domains** → adicione `vulpyacademy.com` e depois `www.vulpyacademy.com`
+   (escolha redirecionar `www` para o domínio sem `www`).
+2. A Vercel mostra os registros a criar. Normalmente:
+   - `A` · Name `@` · Value `76.76.21.21`
+   - `CNAME` · Name `www` · Value `cname.vercel-dns.com`
+3. Cloudflare → `vulpyacademy.com` → **DNS** → **Records**:
+   - **Apague** os registros `A`/`CNAME` antigos de `@` e `www` que apontam para o Lovable
+     (o do Lovable costuma ser `A @ 185.158.133.1`). Não mexa nos registros do Resend
+     (`send`, `rsend`, `resend._domainkey`) nem nos MX sem nome.
+   - Crie os registros da Vercel com **Proxy status: DNS only** (nuvem cinza).
+4. Volte na Vercel e espere os dois domínios ficarem com ✅ **Valid Configuration** (minutos, às vezes até 1 h).
+   O certificado HTTPS é emitido sozinho.
+
+✅ Deu certo se: `https://vulpyacademy.com` abre o site novo com cadeado.
+
+### Passo 8 — Desligar o Lovable
+
+Só depois do Passo 9 passar:
+1. Lovable → projeto → **Settings** → **Domains** → remova `vulpyacademy.com`.
+2. Lovable → desconecte o GitHub (se não fez no Passo 5).
+3. Na Cloudflare, apague registros com nome `notify` (e-mail antigo do Lovable), se existirem.
+
+### Passo 9 — Teste completo em produção
+
+Use dois e-mails reais seus (ex.: `voce+aluno@gmail.com` e `voce+grupo@gmail.com`).
+
+| # | Ação | Esperado |
+|---|---|---|
+| 1 | Cadastrar **aluno** | E-mail de confirmação chega; ao confirmar, entra logado |
+| 2 | Cadastrar **grupo de estudo** | Perfil de grupo criado com nome e área |
+| 3 | Grupo cria evento **gratuito** e publica | Evento aparece em `/eventos` |
+| 4 | Aluno segue o grupo antes do passo 3 | Notificação "Novo evento de ..." |
+| 5 | Aluno se inscreve no evento gratuito | Notificação + e-mail "Inscrição confirmada" |
+| 6 | Grupo cria evento **pago** (R$ 1) | Aluno clica em pagar → abre o Mercado Pago |
+| 7 | Pagar (cartão de teste, se credenciais de teste) | Volta ao site; inscrição aparece como paga |
+| 8 | Check-in por QR Code | Presença registrada; XP/sequência atualizam |
+| 9 | Grupo conclui o evento e emite certificados | E-mail "Certificado pronto"; `/validar` encontra o código |
+| 10 | Chat ao vivo do evento | Mensagens aparecem sem recarregar |
+| 11 | Trocar foto do perfil | Avatar sobe e aparece |
+
+Se algo falhar: Supabase → **Edge Functions** → função → **Logs**, e Resend → **Emails** para ver entregas.
+
+### Passo 10 — Corrigir as falhas de segurança herdadas do Lovable
+
+Antes de divulgar o app (eu faço — é só pedir):
+- `register_for_event` aceita `p_payment_status` vindo do navegador: dá para se inscrever em evento pago
+  como `paid` sem pagar. Correção: só o webhook do Mercado Pago marca como pago.
 - `add_user_xp` pode ser chamada por qualquer um para dar XP a qualquer usuário.
-- `perform_checkin` permite check-in em si mesmo sem estar no evento.
+  Correção: dar XP de indicação dentro do banco (trigger), e bloquear a chamada direta.
+- `perform_checkin` aceita qualquer `p_user_id`. Correção: usar `auth.uid()`, e só o grupo
+  confirma presença (ou validar o QR Code).
 
-### 7. Desligar o Lovable
-Só depois que o site novo estiver no ar e testado: desconecte o domínio no Lovable.
+### Passo 11 — Testes automatizados
+
+A sessão de testes E2E (Playwright) já está criada e esperando este merge. Depois do Passo 5,
+peça para ela continuar.
+
+---
+
+## Comandos úteis
+
+Publicar as edge functions de novo (depois de `npx supabase login`, uma vez por máquina):
+```powershell
+npx supabase functions deploy --remote=ptajwgbchgpjrwsmpcwh --use-api
+```
+
+Rodar local:
+```powershell
+npm install
+npm run dev
+```
