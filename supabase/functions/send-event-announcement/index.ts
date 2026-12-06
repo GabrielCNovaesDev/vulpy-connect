@@ -13,7 +13,7 @@ const corsHeaders = {
 }
 
 const TEMPLATE = 'new-event-announcement'
-const SITE_URL = 'https://vulpy-connect.lovable.app'
+const SITE_URL = Deno.env.get('SITE_URL') || 'https://vulpyacademy.com'
 
 function json(data: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(data), {

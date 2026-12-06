@@ -494,119 +494,6 @@ END;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION public.delete_email(queue_name text, message_id bigint)
- RETURNS boolean
- LANGUAGE plpgsql
- SECURITY DEFINER
-AS $function$
-BEGIN
-  RETURN pgmq.delete(queue_name, message_id);
-EXCEPTION WHEN undefined_table THEN
-  RETURN FALSE;
-END;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION public.email_queue_dispatch()
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pgmq.q_auth_emails)
-     AND NOT EXISTS (SELECT 1 FROM pgmq.q_transactional_emails) THEN
-    BEGIN
-      -- Serialize disarm against email_queue_wake on a shared advisory lock, then
-      -- re-read under it: an enqueue racing the unschedule either committed (we
-      -- see its row and leave the cron) or waits and re-arms after we commit.
-      PERFORM pg_catalog.pg_advisory_xact_lock(7700000000000001);
-      IF EXISTS (SELECT 1 FROM pgmq.q_auth_emails)
-         OR EXISTS (SELECT 1 FROM pgmq.q_transactional_emails) THEN
-        RETURN;
-      END IF;
-      PERFORM cron.unschedule('process-email-queue');
-    EXCEPTION WHEN OTHERS THEN
-      RAISE WARNING 'email_queue_dispatch: cron unschedule failed: %', SQLERRM;
-    END;
-    RETURN;
-  END IF;
-
-  IF (SELECT retry_after_until FROM public.email_send_state WHERE id = 1) > now() THEN
-    RETURN;
-  END IF;
-
-  PERFORM net.http_post(
-    url := 'https://xpsihbqkkzfkvqdbaewz.supabase.co/functions/v1/process-email-queue',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Lovable-Context', 'cron',
-      'Authorization', 'Bearer ' || (
-        SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'email_queue_service_role_key'
-      )
-    ),
-    body := '{}'::jsonb
-  );
-END;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION public.email_queue_wake()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-BEGIN
-  -- Runs inside the enqueue transaction; the outer handler guarantees nothing
-  -- below can roll back the customer's email. Shared advisory lock serializes
-  -- arming against email_queue_dispatch's disarm.
-  PERFORM pg_catalog.pg_advisory_xact_lock(7700000000000001);
-  IF NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'process-email-queue') THEN
-    BEGIN
-      PERFORM cron.schedule('process-email-queue', '5 seconds', $cron$ SELECT public.email_queue_dispatch(); $cron$);
-    EXCEPTION WHEN OTHERS THEN
-      RAISE WARNING 'email_queue_wake: cron schedule failed: %', SQLERRM;
-    END;
-  END IF;
-
-  BEGIN
-    PERFORM net.http_post(
-      url := 'https://xpsihbqkkzfkvqdbaewz.supabase.co/functions/v1/process-email-queue',
-      headers := jsonb_build_object(
-        'Content-Type', 'application/json',
-        'Lovable-Context', 'cron',
-        'Authorization', 'Bearer ' || (
-          SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'email_queue_service_role_key'
-        )
-      ),
-      body := '{}'::jsonb
-    );
-  EXCEPTION WHEN OTHERS THEN NULL;
-  END;
-
-  RETURN NULL;
-EXCEPTION WHEN OTHERS THEN
-  RAISE WARNING 'email_queue_wake failed (enqueue preserved): %', SQLERRM;
-  RETURN NULL;
-END;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION public.enqueue_email(queue_name text, payload jsonb)
- RETURNS bigint
- LANGUAGE plpgsql
- SECURITY DEFINER
-AS $function$
-BEGIN
-  RETURN pgmq.send(queue_name, payload);
-EXCEPTION WHEN undefined_table THEN
-  PERFORM pgmq.create(queue_name);
-  RETURN pgmq.send(queue_name, payload);
-END;
-$function$
-;
-
 CREATE OR REPLACE FUNCTION public.find_profile_by_email(p_email text)
  RETURNS TABLE(id uuid, full_name text, email text, avatar_url text)
  LANGUAGE plpgsql
@@ -841,33 +728,6 @@ AS $function$
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION public.move_to_dlq(source_queue text, dlq_name text, message_id bigint, payload jsonb)
- RETURNS bigint
- LANGUAGE plpgsql
- SECURITY DEFINER
-AS $function$
-DECLARE new_id BIGINT;
-BEGIN
-  SELECT pgmq.send(dlq_name, payload) INTO new_id;
-  PERFORM pgmq.delete(source_queue, message_id);
-  RETURN new_id;
-EXCEPTION WHEN undefined_table THEN
-  BEGIN
-    PERFORM pgmq.create(dlq_name);
-  EXCEPTION WHEN OTHERS THEN
-    NULL;
-  END;
-  SELECT pgmq.send(dlq_name, payload) INTO new_id;
-  BEGIN
-    PERFORM pgmq.delete(source_queue, message_id);
-  EXCEPTION WHEN undefined_table THEN
-    NULL;
-  END;
-  RETURN new_id;
-END;
-$function$
-;
-
 CREATE OR REPLACE FUNCTION public.notify_group_member_added()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -976,20 +836,6 @@ BEGIN
   PERFORM public.update_user_streak(p_user_id);
   
   RETURN TRUE;
-END;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION public.read_email_batch(queue_name text, batch_size integer, vt integer)
- RETURNS TABLE(msg_id bigint, read_ct integer, message jsonb)
- LANGUAGE plpgsql
- SECURITY DEFINER
-AS $function$
-BEGIN
-  RETURN QUERY SELECT r.msg_id, r.read_ct, r.message FROM pgmq.read(queue_name, vt, batch_size) r;
-EXCEPTION WHEN undefined_table THEN
-  PERFORM pgmq.create(queue_name);
-  RETURN;
 END;
 $function$
 ;
@@ -1319,29 +1165,28 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.event_comments;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
 
 -- ===== PG_CRON JOBS =====
--- Replace <PROJECT_URL> and <SERVICE_KEY> before running (secrets intentionally omitted).
+-- Jobs authenticate with the project's public anon key; the functions use the service role internally.
 SELECT cron.schedule('assign-seasonal-titles-daily', '0 3 * * *', $cron$
   SELECT net.http_post(
-    url := '<PROJECT_URL>/functions/v1/assign-seasonal-titles',
-    headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer <SERVICE_KEY>'),
+    url := 'https://ptajwgbchgpjrwsmpcwh.supabase.co/functions/v1/assign-seasonal-titles',
+    headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0YWp3Z2JjaGdwanJ3c21wY3doIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NTMxNzYsImV4cCI6MjExMjEyOTE3Nn0.0FRP1C6g9c5IY0V92yA8tT0y22pAkc-caU4dTn6PhHg'),
     body := '{}'::jsonb
   );
 $cron$);
 SELECT cron.schedule('send-event-reminders', '*/15 * * * *', $cron$
   SELECT net.http_post(
-    url := '<PROJECT_URL>/functions/v1/send-event-reminders',
-    headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer <SERVICE_KEY>'),
+    url := 'https://ptajwgbchgpjrwsmpcwh.supabase.co/functions/v1/send-event-reminders',
+    headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0YWp3Z2JjaGdwanJ3c21wY3doIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NTMxNzYsImV4cCI6MjExMjEyOTE3Nn0.0FRP1C6g9c5IY0V92yA8tT0y22pAkc-caU4dTn6PhHg'),
     body := '{}'::jsonb
   ) AS request_id;
 $cron$);
 SELECT cron.schedule('weekly-newsletter', '0 8 * * 1', $cron$
   SELECT net.http_post(
-    url := '<PROJECT_URL>/functions/v1/send-newsletter',
-    headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer <SERVICE_KEY>'),
+    url := 'https://ptajwgbchgpjrwsmpcwh.supabase.co/functions/v1/send-newsletter',
+    headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB0YWp3Z2JjaGdwanJ3c21wY3doIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NTMxNzYsImV4cCI6MjExMjEyOTE3Nn0.0FRP1C6g9c5IY0V92yA8tT0y22pAkc-caU4dTn6PhHg'),
     body := jsonb_build_object('triggered_at', now())
   ) AS request_id;
 $cron$);
--- Note: 'process-email-queue' is scheduled on demand by public.email_queue_wake().
 
 -- ===== CATALOG / CONFIG DATA =====
 -- achievements

@@ -76,7 +76,7 @@ export const template = {
     userName: 'Carlos',
     eventTitle: 'Workshop de React Avançado',
     workloadHours: 4,
-    certificateUrl: 'https://vulpy-connect.lovable.app/certificado/abc',
+    certificateUrl: 'https://vulpyacademy.com/certificado/abc',
   },
 } satisfies TemplateEntry
 

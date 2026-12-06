@@ -16,7 +16,7 @@ import {
 import type { TemplateEntry } from './registry.ts'
 
 const SITE_NAME = 'Vulpy Connect'
-const APP_URL = 'https://vulpy-connect.lovable.app'
+const APP_URL = Deno.env.get('SITE_URL') || 'https://vulpyacademy.com'
 
 interface NewsletterEvent {
   id: string

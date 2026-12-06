@@ -4,8 +4,7 @@ import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
 import "./index.css";
 
-// Prevent service workers from running inside Lovable's preview iframe.
-// PWA only activates on the published/deployed version.
+// Don't run service workers when embedded in an iframe.
 const isInIframe = (() => {
   try {
     return window.self !== window.top;
@@ -14,11 +13,7 @@ const isInIframe = (() => {
   }
 })();
 
-const isPreviewHost =
-  window.location.hostname.includes("id-preview--") ||
-  window.location.hostname.includes("lovableproject.com");
-
-if (isPreviewHost || isInIframe) {
+if (isInIframe) {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistrations().then((registrations) => {
       registrations.forEach((r) => r.unregister());

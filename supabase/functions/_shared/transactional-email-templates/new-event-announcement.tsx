@@ -99,7 +99,7 @@ export const template = {
     eventDate: '25/04/2026 às 19h',
     eventLocation: 'Auditório Bloco A',
     eventModality: 'Presencial',
-    eventUrl: 'https://vulpy-connect.lovable.app/evento/123',
+    eventUrl: 'https://vulpyacademy.com/evento/123',
     isMember: true,
   },
 } satisfies TemplateEntry
